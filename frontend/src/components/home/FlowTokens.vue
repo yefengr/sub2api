@@ -8,7 +8,7 @@
         class="inline-flex min-h-11 min-w-0 items-center gap-2 rounded-lg border border-gray-200 bg-white px-2 py-1 text-xs font-semibold text-gray-700 shadow-sm dark:border-dark-700 dark:bg-dark-900 dark:text-dark-200"
       >
         <span
-          class="grid h-7 w-7 shrink-0 place-items-center rounded-md text-[9px] font-extrabold text-white"
+          class="grid h-7 w-7 shrink-0 place-items-center rounded-md text-[9px] font-extrabold ring-1 ring-black/5 dark:ring-white/10"
           :class="item.colorClass"
         >
           {{ item.mark }}

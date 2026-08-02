@@ -5,13 +5,13 @@
     </div>
     <div class="flex items-baseline gap-0.5">
       <span
-        class="text-3xl font-bold tabular-nums leading-none"
+        class="text-4xl font-extrabold tabular-nums leading-none"
         :style="colorStyle"
       >
         {{ displayValue }}
       </span>
       <span
-        class="text-base font-semibold leading-none"
+        class="text-lg font-semibold leading-none"
         :style="colorStyle"
       >%</span>
     </div>

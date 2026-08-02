@@ -164,7 +164,7 @@
               v-for="(step, index) in steps"
               :key="step.title"
               class="grid grid-cols-[48px_1fr] gap-x-4 text-left md:block md:px-10 md:text-center"
-              :class="index > 0 ? 'md:border-l md:border-dashed md:border-gray-300 md:dark:border-dark-700' : ''"
+              :class="index > 0 ? 'md:border-l md:border-gray-200 md:dark:border-dark-700' : ''"
             >
               <span class="row-span-2 grid h-12 w-12 place-items-center rounded-full border border-primary-200 bg-primary-50 text-sm font-extrabold text-primary-700 md:mx-auto dark:border-primary-800 dark:bg-primary-950/40 dark:text-primary-300">
                 {{ String(index + 1).padStart(2, '0') }}
@@ -228,20 +228,20 @@ const primaryActionLabel = computed(() => props.isAuthenticated
   : t('home.marketing.getApiKey'))
 
 const toolItems = computed<FlowTokenItem[]>(() => [
-  { label: 'Claude Code', mark: 'C', colorClass: 'bg-orange-600' },
-  { label: 'Codex', mark: 'CX', colorClass: 'bg-gray-900' },
-  { label: 'Cursor', mark: 'CU', colorClass: 'bg-zinc-800' },
-  { label: 'OpenCode', mark: 'OC', colorClass: 'bg-violet-600' },
-  { label: 'Cherry Studio', mark: 'CS', colorClass: 'bg-red-500' },
+  { label: 'Claude Code', mark: 'C', colorClass: 'bg-orange-50 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300' },
+  { label: 'Codex', mark: 'CX', colorClass: 'bg-gray-100 text-gray-700 dark:bg-dark-800 dark:text-dark-200' },
+  { label: 'Cursor', mark: 'CU', colorClass: 'bg-slate-100 text-slate-700 dark:bg-dark-800 dark:text-dark-200' },
+  { label: 'OpenCode', mark: 'OC', colorClass: 'bg-violet-50 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300' },
+  { label: 'Cherry Studio', mark: 'CS', colorClass: 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300' },
   { label: t('home.marketing.moreTools'), mark: '+', colorClass: 'bg-primary-50 text-primary-700 dark:bg-primary-950/50 dark:text-primary-300' },
 ])
 
 const modelItems = computed<FlowTokenItem[]>(() => [
-  { label: 'Claude', mark: 'C', colorClass: 'bg-orange-600' },
-  { label: 'GPT', mark: 'G', colorClass: 'bg-gray-900' },
-  { label: 'Gemini', mark: 'G', colorClass: 'bg-blue-600' },
-  { label: 'DeepSeek', mark: 'DS', colorClass: 'bg-indigo-600' },
-  { label: 'Grok', mark: 'G', colorClass: 'bg-zinc-800' },
+  { label: 'Claude', mark: 'C', colorClass: 'bg-orange-50 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300' },
+  { label: 'GPT', mark: 'G', colorClass: 'bg-gray-100 text-gray-700 dark:bg-dark-800 dark:text-dark-200' },
+  { label: 'Gemini', mark: 'G', colorClass: 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300' },
+  { label: 'DeepSeek', mark: 'DS', colorClass: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300' },
+  { label: 'Grok', mark: 'G', colorClass: 'bg-slate-100 text-slate-700 dark:bg-dark-800 dark:text-dark-200' },
   { label: t('home.marketing.moreModels'), mark: '+', colorClass: 'bg-primary-50 text-primary-700 dark:bg-primary-950/50 dark:text-primary-300' },
 ])
 
