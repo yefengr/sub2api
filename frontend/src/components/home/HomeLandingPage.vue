@@ -23,9 +23,9 @@
           >
             {{ t('home.marketing.nav.docs') }}
           </a>
-          <a v-else class="flex min-h-11 items-center hover:text-primary-700 dark:hover:text-primary-400" href="#quick-start">
+          <RouterLink v-else class="flex min-h-11 items-center hover:text-primary-700 dark:hover:text-primary-400" to="/docs/user-guide">
             {{ t('home.marketing.nav.docs') }}
-          </a>
+          </RouterLink>
         </div>
 
         <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
@@ -86,14 +86,14 @@
             <Icon name="book" size="sm" />
             {{ t('home.marketing.viewDocs') }}
           </a>
-          <a
+          <RouterLink
             v-else
-            href="#quick-start"
+            to="/docs/user-guide"
             class="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-6 text-sm font-semibold text-gray-700 hover:bg-gray-50 dark:border-dark-600 dark:bg-dark-900 dark:text-dark-200 dark:hover:bg-dark-800"
           >
             <Icon name="book" size="sm" />
             {{ t('home.marketing.viewDocs') }}
-          </a>
+          </RouterLink>
         </div>
 
         <div class="mt-10 w-full max-w-4xl" :aria-label="t('home.marketing.gatewayAria')">
@@ -118,9 +118,9 @@
                 <Icon :name="copied ? 'check' : 'copy'" size="sm" />
               </button>
             </div>
-            <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-primary-100 bg-primary-50/50 px-3 py-3 text-xs font-semibold text-gray-600 dark:border-primary-900 dark:bg-primary-950/20 dark:text-dark-300">
-              <span v-for="protocol in protocols" :key="protocol" class="inline-flex items-center gap-2">
-                <span class="h-1.5 w-1.5 rounded-full bg-primary-500"></span>{{ protocol }}
+            <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-1.5 border-t border-primary-100 px-3 py-2 text-[11px] font-semibold text-gray-500 dark:border-primary-900 dark:text-dark-400">
+              <span v-for="protocol in protocols" :key="protocol" class="inline-flex items-center gap-1.5">
+                <span class="h-1 w-1 rounded-full bg-primary-500/70"></span>{{ protocol }}
               </span>
             </div>
           </div>
@@ -189,7 +189,7 @@
         <div class="flex flex-wrap gap-5">
           <a v-if="monitorEnabled" href="#service-status" class="inline-flex min-h-11 items-center hover:text-primary-700 dark:hover:text-primary-400">{{ t('home.marketing.nav.status') }}</a>
           <a v-if="docUrl" :href="docUrl" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center hover:text-primary-700 dark:hover:text-primary-400">{{ t('home.marketing.nav.docs') }}</a>
-          <a v-else href="#quick-start" class="inline-flex min-h-11 items-center hover:text-primary-700 dark:hover:text-primary-400">{{ t('home.marketing.nav.docs') }}</a>
+          <RouterLink v-else to="/docs/user-guide" class="inline-flex min-h-11 items-center hover:text-primary-700 dark:hover:text-primary-400">{{ t('home.marketing.nav.docs') }}</RouterLink>
         </div>
       </div>
     </footer>

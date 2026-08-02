@@ -79,6 +79,26 @@ describe('HomeLandingPage', () => {
     expect(wrapper.get('header nav').text()).not.toContain('home.marketing.nav.status')
   })
 
+  it('uses the bundled guide when no external documentation URL is configured', () => {
+    const wrapper = mountLanding({ docUrl: '' })
+    const guideLinks = wrapper.findAllComponents(RouterLinkStub)
+      .filter(link => link.props('to') === '/docs/user-guide')
+
+    expect(guideLinks).toHaveLength(3)
+    expect(wrapper.findAll('a[href="#quick-start"]')).toHaveLength(0)
+  })
+
+  it('keeps the configured external documentation URL', () => {
+    const wrapper = mountLanding()
+    const externalLinks = wrapper.findAll('a[href="https://docs.example.com"]')
+    const internalGuideLinks = wrapper.findAllComponents(RouterLinkStub)
+      .filter(link => link.props('to') === '/docs/user-guide')
+
+    expect(externalLinks).toHaveLength(3)
+    expect(externalLinks.every(link => link.attributes('target') === '_blank')).toBe(true)
+    expect(internalGuideLinks).toHaveLength(0)
+  })
+
   it('copies the configured endpoint', async () => {
     copyToClipboard.mockResolvedValue(true)
     const wrapper = mountLanding()

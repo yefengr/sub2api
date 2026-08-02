@@ -40,6 +40,15 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/docs/user-guide',
+    name: 'UserGuide',
+    component: () => import('@/views/UserGuideView.vue'),
+    meta: {
+      requiresAuth: false,
+      title: '用户使用指南'
+    }
+  },
+  {
     path: '/login',
     name: 'Login',
     component: () => import('@/views/auth/LoginView.vue'),
