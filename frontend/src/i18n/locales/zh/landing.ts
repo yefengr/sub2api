@@ -14,6 +14,71 @@ export default {
     login: '登录',
     getStarted: '立即开始',
     goToDashboard: '进入控制台',
+    marketing: {
+      mainNav: '首页导航',
+      nav: {
+        status: '服务状态',
+        docs: '使用文档'
+      },
+      eyebrow: '统一 AI 接入服务',
+      headlineStart: '一个端点',
+      headlineEnd: '，适配所有 AI 工具和模型',
+      description: '使用同一套 API 地址和密钥，在不同 AI 工具中调用 Claude、GPT、Gemini、DeepSeek 等主流模型。',
+      getApiKey: '获取 API Key',
+      viewDocs: '查看接入文档',
+      gatewayAria: '所有 AI 工具通过一个端点连接所有模型',
+      toolsLabel: 'AI 工具',
+      modelsLabel: 'AI 模型',
+      moreTools: '更多工具',
+      moreModels: '更多模型',
+      endpointLabel: '统一 API 接入端点',
+      copyEndpoint: '复制 API 端点',
+      endpointCopied: 'API 端点已复制',
+      protocols: {
+        openai: 'OpenAI 兼容',
+        anthropic: 'Anthropic 兼容',
+        gemini: 'Gemini 兼容'
+      },
+      benefits: {
+        label: '统一接入',
+        title: '工具不用换，模型随时选',
+        single: {
+          title: '一套接入信息',
+          description: '无需为不同服务重复申请和管理密钥。'
+        },
+        switch: {
+          title: '自由切换模型',
+          description: '保留正在使用的工具，只需选择所需模型。'
+        },
+        usage: {
+          title: '用量统一查看',
+          description: '在一个后台查看调用记录和费用。'
+        }
+      },
+      quickStart: {
+        label: '快速开始',
+        title: '3 步完成接入',
+        key: {
+          title: '获取 API Key',
+          description: '登录后创建你的使用密钥。'
+        },
+        tool: {
+          title: '选择 AI 工具',
+          description: '按照工具对应的接入文档完成设置。'
+        },
+        model: {
+          title: '选择模型',
+          description: '在同一工具中使用需要的 AI 模型。'
+        }
+      },
+      status: {
+        title: '服务状态',
+        description: '查看各服务节点的可用性、延迟和近期状态',
+        unavailable: '服务状态暂时无法加载，请稍后再试。',
+        empty: '暂时没有可展示的服务节点。',
+        viewAll: '查看完整服务状态'
+      }
+    },
     // 新增：面向用户的价值主张
     heroSubtitle: '一个密钥，畅用多个 AI 模型',
     heroDescription: '无需管理多个订阅账号，一站式接入 Claude、GPT、Gemini 等主流 AI 服务',

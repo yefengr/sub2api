@@ -229,6 +229,14 @@ func RegisterAuthRoutes(
 		settings.GET("/email-unsubscribe", h.Setting.UnsubscribeNotificationEmail)
 	}
 
+	// 首页服务状态（无需认证）：只返回用户监控视图中的公开运行指标，
+	// 不包含 API Key、上游端点或监控请求配置。
+	public := v1.Group("/public")
+	public.Use(panelRateLimiter.PublicIP())
+	{
+		public.GET("/channel-monitors", h.ChannelMonitor.List)
+	}
+
 	// 需要认证的当前用户信息
 	authenticated := v1.Group("")
 	authenticated.Use(gin.HandlerFunc(jwtAuth))

@@ -14,6 +14,71 @@ export default {
     login: 'Login',
     getStarted: 'Get Started',
     goToDashboard: 'Go to Dashboard',
+    marketing: {
+      mainNav: 'Home navigation',
+      nav: {
+        status: 'Service Status',
+        docs: 'Documentation'
+      },
+      eyebrow: 'Unified AI Access',
+      headlineStart: 'One endpoint',
+      headlineEnd: ' for every AI tool and model',
+      description: 'Use one API address and key to access Claude, GPT, Gemini, DeepSeek, and other leading models from the AI tools you already use.',
+      getApiKey: 'Get API Key',
+      viewDocs: 'View Integration Guide',
+      gatewayAria: 'All AI tools connect to every model through one endpoint',
+      toolsLabel: 'AI Tools',
+      modelsLabel: 'AI Models',
+      moreTools: 'More tools',
+      moreModels: 'More models',
+      endpointLabel: 'Unified API Endpoint',
+      copyEndpoint: 'Copy API endpoint',
+      endpointCopied: 'API endpoint copied',
+      protocols: {
+        openai: 'OpenAI compatible',
+        anthropic: 'Anthropic compatible',
+        gemini: 'Gemini compatible'
+      },
+      benefits: {
+        label: 'Unified Access',
+        title: 'Keep your tools. Choose any model.',
+        single: {
+          title: 'One set of credentials',
+          description: 'Stop applying for and managing separate keys for every service.'
+        },
+        switch: {
+          title: 'Switch models freely',
+          description: 'Stay in the tools you know and select the model you need.'
+        },
+        usage: {
+          title: 'Unified usage view',
+          description: 'Review requests and spending from one dashboard.'
+        }
+      },
+      quickStart: {
+        label: 'Quick Start',
+        title: 'Connect in 3 steps',
+        key: {
+          title: 'Get an API Key',
+          description: 'Sign in and create your access key.'
+        },
+        tool: {
+          title: 'Choose an AI tool',
+          description: 'Follow the integration guide for your preferred tool.'
+        },
+        model: {
+          title: 'Choose a model',
+          description: 'Use the model you need without leaving the same tool.'
+        }
+      },
+      status: {
+        title: 'Service Status',
+        description: 'Review availability, latency, and recent results for each service node',
+        unavailable: 'Service status is temporarily unavailable. Please try again later.',
+        empty: 'There are no service nodes available to display.',
+        viewAll: 'View full service status'
+      }
+    },
     // User-focused value proposition
     heroSubtitle: 'One Key, All AI Models',
     heroDescription: 'No need to manage multiple subscriptions. Access Claude, GPT, Gemini and more with a single API key',

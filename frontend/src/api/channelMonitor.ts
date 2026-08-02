@@ -68,6 +68,16 @@ export async function list(options?: { signal?: AbortSignal }): Promise<UserMoni
 }
 
 /**
+ * 获取首页公开展示的渠道监控概览，无需登录。
+ */
+export async function publicList(options?: { signal?: AbortSignal }): Promise<UserMonitorListResponse> {
+  const { data } = await apiClient.get<UserMonitorListResponse>('/public/channel-monitors', {
+    signal: options?.signal,
+  })
+  return data
+}
+
+/**
  * Get detailed status (multi-window availability + latency) for a single monitor.
  */
 export async function status(id: number): Promise<UserMonitorDetail> {
@@ -77,6 +87,7 @@ export async function status(id: number): Promise<UserMonitorDetail> {
 
 export const channelMonitorUserAPI = {
   list,
+  publicList,
   status,
 }
 

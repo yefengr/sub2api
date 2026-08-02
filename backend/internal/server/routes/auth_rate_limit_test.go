@@ -22,8 +22,9 @@ func newAuthRoutesTestRouter(redisClient *redis.Client) *gin.Engine {
 	RegisterAuthRoutes(
 		v1,
 		&handler.Handlers{
-			Auth:    &handler.AuthHandler{},
-			Setting: &handler.SettingHandler{},
+			Auth:           &handler.AuthHandler{},
+			Setting:        &handler.SettingHandler{},
+			ChannelMonitor: &handler.ChannelMonitorUserHandler{},
 		},
 		servermiddleware.JWTAuthMiddleware(func(c *gin.Context) {
 			c.Next()
@@ -37,6 +38,18 @@ func newAuthRoutesTestRouter(redisClient *redis.Client) *gin.Engine {
 	)
 
 	return router
+}
+
+func TestAuthRoutesRegisterPublicChannelMonitorList(t *testing.T) {
+	router := newAuthRoutesTestRouter(nil)
+
+	for _, route := range router.Routes() {
+		if route.Method == http.MethodGet && route.Path == "/api/v1/public/channel-monitors" {
+			return
+		}
+	}
+
+	t.Fatal("public channel monitor route is not registered")
 }
 
 func TestAuthRoutesRateLimitFailCloseWhenRedisUnavailable(t *testing.T) {
