@@ -400,7 +400,7 @@ func parseOpsAlertRuleScope(filters map[string]any) (platform string, groupID *i
 	if v, ok := filters["group_id"]; ok {
 		switch t := v.(type) {
 		case float64:
-			if t > 0 {
+			if t > 0 && math.Trunc(t) == t {
 				id := int64(t)
 				groupID = &id
 			}
@@ -445,6 +445,24 @@ func (s *OpsAlertEvaluatorService) computeRuleMetric(
 		return 0, false
 	}
 	switch strings.TrimSpace(rule.MetricType) {
+	case OpsAlertMetricUpstreamGroupRemainingQuota:
+		if groupID == nil || *groupID <= 0 || s == nil || s.opsService == nil {
+			return 0, false
+		}
+		metrics, ok := s.opsService.GetUpstreamGroupMetrics(ctx, *groupID)
+		if !ok || metrics.QuotaAccountCount != metrics.AccountCount {
+			return 0, false
+		}
+		return metrics.TotalRemainingQuota, true
+	case OpsAlertMetricUpstreamGroupRateAboveRatio:
+		if groupID == nil || *groupID <= 0 || s == nil || s.opsService == nil {
+			return 0, false
+		}
+		metrics, ok := s.opsService.GetUpstreamGroupMetrics(ctx, *groupID)
+		if !ok || metrics.RateAccountCount != metrics.AccountCount {
+			return 0, false
+		}
+		return metrics.RateAboveRatio, true
 	case "cpu_usage_percent":
 		if systemMetrics != nil && systemMetrics.CPUUsagePercent != nil {
 			return *systemMetrics.CPUUsagePercent, true

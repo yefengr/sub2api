@@ -211,6 +211,71 @@ func TestOpsAlertRuleValidation(t *testing.T) {
 	require.False(t, isPercentOrRateMetric("concurrency_queue_depth"))
 }
 
+func TestValidateUpstreamGroupAlertRule(t *testing.T) {
+	tests := []struct {
+		name    string
+		rule    service.OpsAlertRule
+		wantErr string
+	}{
+		{
+			name: "remaining quota rule",
+			rule: service.OpsAlertRule{
+				MetricType: service.OpsAlertMetricUpstreamGroupRemainingQuota,
+				Operator:   "<=",
+				Threshold:  20,
+				Filters:    map[string]any{"group_id": float64(7)},
+			},
+		},
+		{
+			name: "rate rule",
+			rule: service.OpsAlertRule{
+				MetricType: service.OpsAlertMetricUpstreamGroupRateAboveRatio,
+				Operator:   ">=",
+				Threshold:  100,
+				Filters:    map[string]any{"group_id": "7"},
+			},
+		},
+		{
+			name: "missing group",
+			rule: service.OpsAlertRule{
+				MetricType: service.OpsAlertMetricUpstreamGroupRemainingQuota,
+				Operator:   "<=",
+			},
+			wantErr: "group_id is required",
+		},
+		{
+			name: "fractional group",
+			rule: service.OpsAlertRule{
+				MetricType: service.OpsAlertMetricUpstreamGroupRemainingQuota,
+				Operator:   "<=",
+				Filters:    map[string]any{"group_id": 7.5},
+			},
+			wantErr: "group_id is required",
+		},
+		{
+			name: "wrong rate threshold",
+			rule: service.OpsAlertRule{
+				MetricType: service.OpsAlertMetricUpstreamGroupRateAboveRatio,
+				Operator:   ">=",
+				Threshold:  90,
+				Filters:    map[string]any{"group_id": float64(7)},
+			},
+			wantErr: "threshold 100",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := validateUpstreamGroupAlertRule(&tt.rule)
+			if tt.wantErr == "" {
+				require.NoError(t, err)
+				return
+			}
+			require.ErrorContains(t, err, tt.wantErr)
+		})
+	}
+}
+
 func TestOpsWSHelpers(t *testing.T) {
 	prefixes, invalid := parseTrustedProxyList("10.0.0.0/8,invalid")
 	require.Len(t, prefixes, 1)

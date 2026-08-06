@@ -63,14 +63,16 @@ interface MetricDefinition {
 const groupMetricTypes = new Set<MetricType>([
   'group_available_accounts',
   'group_available_ratio',
-  'group_rate_limit_ratio'
+  'group_rate_limit_ratio',
+  'upstream_group_remaining_quota',
+  'upstream_group_rate_above_ratio'
 ])
 
 function parsePositiveInt(value: unknown): number | null {
   if (value == null) return null
   if (typeof value === 'boolean') return null
-  const n = typeof value === 'number' ? value : Number.parseInt(String(value), 10)
-  return Number.isFinite(n) && n > 0 ? n : null
+  const n = typeof value === 'number' ? value : Number(String(value).trim())
+  return Number.isInteger(n) && n > 0 ? n : null
 }
 
 const groupOptionsBase = ref<SelectOption[]>([])
@@ -196,6 +198,24 @@ const metricDefinitions = computed(() => {
       description: t('admin.ops.alertRules.metricDescriptions.groupRateLimitRatio'),
       recommendedOperator: '>',
       recommendedThreshold: 10,
+      unit: '%'
+    },
+    {
+      type: 'upstream_group_remaining_quota',
+      group: 'group',
+      label: t('admin.ops.alertRules.metrics.upstreamGroupRemainingQuota'),
+      description: t('admin.ops.alertRules.metricDescriptions.upstreamGroupRemainingQuota'),
+      recommendedOperator: '<=',
+      recommendedThreshold: 0,
+      unit: 'USD'
+    },
+    {
+      type: 'upstream_group_rate_above_ratio',
+      group: 'group',
+      label: t('admin.ops.alertRules.metrics.upstreamGroupRateAboveRatio'),
+      description: t('admin.ops.alertRules.metricDescriptions.upstreamGroupRateAboveRatio'),
+      recommendedOperator: '>=',
+      recommendedThreshold: 100,
       unit: '%'
     },
 

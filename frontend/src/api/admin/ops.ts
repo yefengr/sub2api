@@ -688,6 +688,8 @@ export type MetricType =
   | 'account_error_ratio'
   | 'account_temp_unscheduled_count'
   | 'overload_account_count'
+  | 'upstream_group_remaining_quota'
+  | 'upstream_group_rate_above_ratio'
 export type Operator = '>' | '>=' | '<' | '<=' | '==' | '!='
 
 export interface AlertRule {
@@ -723,6 +725,22 @@ export interface AlertEvent {
   resolved_at?: string | null
   email_sent: boolean
   created_at: string
+}
+
+export interface OpsUpstreamGroupMetrics {
+  group_id: number
+  group_rate_multiplier: number
+  account_count: number
+  quota_account_count: number
+  rate_account_count: number
+  total_remaining_quota: number
+  rate_above_ratio: number
+}
+
+export interface OpsUpstreamGroupAlertStatus {
+  available: boolean
+  group_id?: number
+  metrics?: OpsUpstreamGroupMetrics
 }
 
 export interface EmailNotificationConfig {
@@ -1192,6 +1210,16 @@ export async function deleteAlertRule(id: number): Promise<void> {
   await apiClient.delete(`/admin/ops/alert-rules/${id}`)
 }
 
+export async function getUpstreamGroupAlertStatus(groupId: number): Promise<OpsUpstreamGroupAlertStatus> {
+  const { data } = await apiClient.get<OpsUpstreamGroupAlertStatus>(`/admin/ops/upstream-group-alerts/${groupId}/status`)
+  return data
+}
+
+export async function sendUpstreamGroupAlertTestEmail(groupId: number): Promise<{ sent: number }> {
+  const { data } = await apiClient.post<{ sent: number }>(`/admin/ops/upstream-group-alerts/${groupId}/test-email`)
+  return data
+}
+
 export interface AlertEventsQuery {
   limit?: number
   status?: string
@@ -1338,6 +1366,8 @@ export const opsAPI = {
   createAlertRule,
   updateAlertRule,
   deleteAlertRule,
+  getUpstreamGroupAlertStatus,
+  sendUpstreamGroupAlertTestEmail,
   listAlertEvents,
   getAlertEvent,
   updateAlertEventStatus,

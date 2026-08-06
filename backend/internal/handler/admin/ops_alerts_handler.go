@@ -33,6 +33,8 @@ var validOpsAlertMetricTypes = []string{
 	"overload_account_count",
 	"proxy_expired_count",
 	"proxy_expiring_soon_count",
+	service.OpsAlertMetricUpstreamGroupRemainingQuota,
+	service.OpsAlertMetricUpstreamGroupRateAboveRatio,
 }
 
 var validOpsAlertMetricTypeSet = func() map[string]struct{} {
@@ -95,7 +97,8 @@ func isPercentOrRateMetric(metricType string) bool {
 		"memory_usage_percent",
 		"group_available_ratio",
 		"group_rate_limit_ratio",
-		"account_error_ratio":
+		"account_error_ratio",
+		service.OpsAlertMetricUpstreamGroupRateAboveRatio:
 		return true
 	default:
 		return false
@@ -296,6 +299,10 @@ func (h *OpsHandler) CreateAlertRule(c *gin.Context) {
 	rule.Severity = validated.Severity
 	rule.Enabled = validated.Enabled
 	rule.NotifyEmail = validated.NotifyEmail
+	if err := validateUpstreamGroupAlertRule(&rule); err != nil {
+		response.BadRequest(c, err.Error())
+		return
+	}
 
 	created, err := h.opsService.CreateAlertRule(c.Request.Context(), &rule)
 	if err != nil {
@@ -351,6 +358,10 @@ func (h *OpsHandler) UpdateAlertRule(c *gin.Context) {
 	rule.Severity = validated.Severity
 	rule.Enabled = validated.Enabled
 	rule.NotifyEmail = validated.NotifyEmail
+	if err := validateUpstreamGroupAlertRule(&rule); err != nil {
+		response.BadRequest(c, err.Error())
+		return
+	}
 
 	updated, err := h.opsService.UpdateAlertRule(c.Request.Context(), &rule)
 	if err != nil {
@@ -358,6 +369,50 @@ func (h *OpsHandler) UpdateAlertRule(c *gin.Context) {
 		return
 	}
 	response.Success(c, updated)
+}
+
+func validateUpstreamGroupAlertRule(rule *service.OpsAlertRule) error {
+	if rule == nil {
+		return nil
+	}
+	switch rule.MetricType {
+	case service.OpsAlertMetricUpstreamGroupRemainingQuota:
+		if rule.Operator != "<=" {
+			return fmt.Errorf("upstream remaining quota metric requires operator <=")
+		}
+	case service.OpsAlertMetricUpstreamGroupRateAboveRatio:
+		if rule.Operator != ">=" || rule.Threshold != 100 {
+			return fmt.Errorf("upstream rate metric requires operator >= and threshold 100")
+		}
+	default:
+		return nil
+	}
+	if parseOpsAlertFilterGroupID(rule.Filters) <= 0 {
+		return fmt.Errorf("group_id is required for upstream group metrics")
+	}
+	return nil
+}
+
+func parseOpsAlertFilterGroupID(filters map[string]any) int64 {
+	if filters == nil {
+		return 0
+	}
+	switch value := filters["group_id"].(type) {
+	case float64:
+		if math.Trunc(value) != value {
+			return 0
+		}
+		return int64(value)
+	case int64:
+		return value
+	case int:
+		return int64(value)
+	case string:
+		parsed, _ := strconv.ParseInt(strings.TrimSpace(value), 10, 64)
+		return parsed
+	default:
+		return 0
+	}
 }
 
 // DeleteAlertRule deletes an ops alert rule.

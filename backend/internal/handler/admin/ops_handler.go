@@ -14,7 +14,8 @@ import (
 )
 
 type OpsHandler struct {
-	opsService *service.OpsService
+	opsService   *service.OpsService
+	emailService *service.EmailService
 }
 
 // GetErrorLogByID returns ops error log detail.
@@ -70,6 +71,12 @@ func parseOpsViewParam(c *gin.Context) string {
 
 func NewOpsHandler(opsService *service.OpsService) *OpsHandler {
 	return &OpsHandler{opsService: opsService}
+}
+
+func (h *OpsHandler) SetEmailService(emailService *service.EmailService) {
+	if h != nil {
+		h.emailService = emailService
+	}
 }
 
 // GetErrorLogs lists ops error logs.

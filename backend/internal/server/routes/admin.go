@@ -195,6 +195,8 @@ func registerOpsRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
 		ops.GET("/alert-events/:id", h.Admin.Ops.GetAlertEvent)
 		ops.PUT("/alert-events/:id/status", h.Admin.Ops.UpdateAlertEventStatus)
 		ops.POST("/alert-silences", h.Admin.Ops.CreateAlertSilence)
+		ops.GET("/upstream-group-alerts/:group_id/status", h.Admin.Ops.GetUpstreamGroupAlertStatus)
+		ops.POST("/upstream-group-alerts/:group_id/test-email", h.Admin.Ops.SendUpstreamGroupAlertTestEmail)
 
 		// Email notification config (DB-backed)
 		ops.GET("/email-notification/config", h.Admin.Ops.GetEmailNotificationConfig)
