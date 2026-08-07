@@ -932,8 +932,8 @@ export default {
       rpmSaved: '专属 RPM 已保存',
       groupRpmDefault: '分组默认 RPM',
       upstreamAlert: {
-        action: '上游额度与倍率预警',
-        title: '上游额度与倍率预警',
+        action: '上游预警',
+        title: '上游预警',
         groupRate: '分组倍率',
         quotaTitle: '总剩余额度预警',
         quotaThreshold: '剩余额度阈值',
@@ -948,8 +948,8 @@ export default {
         testEmailSent: '测试邮件已发送给 {count} 个收件人',
         testEmailFailed: '测试邮件发送失败',
         pauseAll: '全部暂停',
-        ruleDescription: '由分组管理中的上游额度与倍率预警维护',
-        saved: '上游额度与倍率预警已保存',
+        ruleDescription: '由分组管理中的上游预警维护',
+        saved: '上游预警已保存',
         loadFailed: '加载上游预警配置失败',
         saveFailed: '保存上游预警配置失败'
       },
