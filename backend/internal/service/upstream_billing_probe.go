@@ -651,8 +651,8 @@ func (s *UpstreamBillingProbeService) probeLoadedAccount(ctx context.Context, ac
 	if resp == nil || resp.Body == nil {
 		return s.persistProbeFailure(ctx, account, intervalMinutes, now, 0, "empty_response", 0)
 	}
-	defer func() { _ = resp.Body.Close() }()
 	body, readErr := io.ReadAll(io.LimitReader(resp.Body, upstreamBillingProbeMaxBodyBytes+1))
+	_ = resp.Body.Close()
 	if readErr != nil {
 		return s.persistProbeFailure(ctx, account, intervalMinutes, now, resp.StatusCode, "response_read_failed", retryAfter(resp.Header, now))
 	}
@@ -668,6 +668,24 @@ func (s *UpstreamBillingProbeService) probeLoadedAccount(ctx context.Context, ac
 	data, err := parseUpstreamBillingProbeResponse(body)
 	if err != nil {
 		return s.persistProbeFailure(ctx, account, intervalMinutes, now, resp.StatusCode, "invalid_response", retryAfter(resp.Header, now))
+	}
+	availability, availabilityErr := s.probeUpstreamUsageAvailability(
+		ctx,
+		account,
+		normalizedBaseURL,
+		apiKey,
+		proxyURL,
+		profile,
+		tlsProfile,
+	)
+	if availabilityErr != nil {
+		slog.Debug("upstream_billing_availability_probe_failed",
+			"source", "upstream_billing_probe",
+			"account_id", account.ID,
+			"error", availabilityErr,
+		)
+	} else if availability != nil {
+		data["availability"] = availability
 	}
 	snapshot := &UpstreamBillingProbeSnapshot{
 		Status:        UpstreamBillingProbeStatusOK,

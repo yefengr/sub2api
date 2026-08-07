@@ -113,6 +113,99 @@ describe('AccountUsageCell', () => {
     expect(getUsage).not.toHaveBeenCalled()
   })
 
+  it('renders the synchronized upstream wallet balance for API key accounts', () => {
+    const wrapper = mount(AccountUsageCell, {
+      props: {
+        account: makeAccount({
+          platform: 'openai',
+          type: 'apikey',
+          extra: {
+            upstream_billing_probe: {
+              status: 'ok',
+              last_attempt_at: '2026-08-07T00:00:00Z',
+              next_probe_at: '2026-08-07T01:00:00Z',
+              fresh_until: '2099-08-07T01:00:00Z',
+              data: {
+                object: 'sub2api.key_billing',
+                schema_version: 1,
+                billing_scope: 'token',
+                group_rate_multiplier: 1,
+                resolved_rate_multiplier: 1,
+                peak_rate_enabled: false,
+                effective_rate_multiplier: 1,
+                observed_at: '2026-08-07T00:00:00Z',
+                availability: {
+                  mode: 'wallet',
+                  remaining: 23.45,
+                  unit: 'USD'
+                }
+              }
+            }
+          }
+        })
+      },
+      global: {
+        stubs: {
+          UsageProgressBar: true,
+          AccountQuotaInfo: true,
+          OllamaCloudUsageCell: true
+        }
+      }
+    })
+
+    const balance = wrapper.get('[data-test="upstream-availability"]')
+    expect(balance.text()).toContain('admin.accounts.upstreamBilling.availabilityWallet')
+    expect(balance.text()).toContain('$23.45')
+    expect(wrapper.find('[data-test="upstream-availability-stale"]').exists()).toBe(false)
+    expect(getUsage).not.toHaveBeenCalled()
+  })
+
+  it('marks preserved upstream availability as stale after a failed probe', () => {
+    const wrapper = mount(AccountUsageCell, {
+      props: {
+        account: makeAccount({
+          platform: 'anthropic',
+          type: 'apikey',
+          extra: {
+            upstream_billing_probe: {
+              status: 'failed',
+              last_attempt_at: '2026-08-07T02:00:00Z',
+              next_probe_at: '2026-08-07T03:00:00Z',
+              fresh_until: '2026-08-07T01:00:00Z',
+              last_error: 'http_error',
+              data: {
+                object: 'sub2api.key_billing',
+                schema_version: 1,
+                billing_scope: 'token',
+                group_rate_multiplier: 1,
+                resolved_rate_multiplier: 1,
+                peak_rate_enabled: false,
+                effective_rate_multiplier: 1,
+                observed_at: '2026-08-07T00:00:00Z',
+                availability: {
+                  mode: 'api_key_quota',
+                  remaining: 0.005,
+                  unit: 'USD'
+                }
+              }
+            }
+          }
+        })
+      },
+      global: {
+        stubs: {
+          UsageProgressBar: true,
+          AccountQuotaInfo: true,
+          OllamaCloudUsageCell: true
+        }
+      }
+    })
+
+    expect(wrapper.get('[data-test="upstream-availability"]').text()).toContain('$0.0050')
+    expect(wrapper.get('[data-test="upstream-availability-stale"]').text())
+      .toContain('admin.accounts.upstreamBilling.availabilityStale')
+  })
+
   it('Antigravity 图片用量会聚合新旧 image 模型', async () => {
     getUsage.mockResolvedValue({
       antigravity_quota: {

@@ -993,6 +993,14 @@ export interface UpstreamBillingData {
   effective_rate_multiplier: number
   timezone?: string
   observed_at: string
+  availability?: UpstreamBillingAvailability
+}
+
+export interface UpstreamBillingAvailability {
+  mode: 'api_key_quota' | 'subscription' | 'wallet'
+  remaining?: number
+  unit: 'USD'
+  unlimited?: boolean
 }
 
 export type UpstreamBillingProbeStatus = 'ok' | 'unsupported' | 'failed'
