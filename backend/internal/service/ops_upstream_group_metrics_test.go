@@ -14,6 +14,16 @@ type upstreamGroupAccountRepoStub struct {
 	err      error
 }
 
+type upstreamGroupQuotaPoolRepoStub struct {
+	QuotaPoolRepository
+	summary *GroupQuotaSummary
+	err     error
+}
+
+func (s *upstreamGroupQuotaPoolRepoStub) GetGroupQuotaSummary(context.Context, int64) (*GroupQuotaSummary, error) {
+	return s.summary, s.err
+}
+
 func (s *upstreamGroupAccountRepoStub) ListByGroup(context.Context, int64) ([]Account, error) {
 	return s.accounts, s.err
 }
@@ -39,7 +49,11 @@ func TestGetUpstreamGroupMetricsAggregatesCurrentAccounts(t *testing.T) {
 					"next_probe_at":   freshUntil.Format(time.RFC3339),
 					"data": map[string]any{
 						"effective_rate_multiplier": 1.2,
-						"remaining_quota":           40.0,
+						"availability": map[string]any{
+							"mode":      "wallet",
+							"unit":      "USD",
+							"remaining": 40.0,
+						},
 					},
 				},
 			},
@@ -96,6 +110,31 @@ func TestGetUpstreamGroupMetricsKeepsLocalQuotaWhenProbeIsStale(t *testing.T) {
 	require.Zero(t, metrics.RateAccountCount)
 	require.Equal(t, 90.0, metrics.TotalRemainingQuota)
 	require.Zero(t, metrics.RateAboveRatio)
+}
+
+func TestGetUpstreamGroupMetricsUsesUnifiedQuotaPoolSummary(t *testing.T) {
+	groupID := int64(81)
+	group := &Group{ID: groupID, RateMultiplier: 1}
+	rate := 1.0
+	accounts := []Account{
+		{Groups: []*Group{group}, RateMultiplier: &rate, Extra: map[string]any{"quota_limit": 100.0}},
+		{Groups: []*Group{group}, RateMultiplier: &rate, Extra: map[string]any{"quota_limit": 100.0}},
+	}
+	svc := &OpsService{
+		accountRepo: &upstreamGroupAccountRepoStub{accounts: accounts},
+		quotaPoolRepo: &upstreamGroupQuotaPoolRepoStub{summary: &GroupQuotaSummary{
+			GroupID:             groupID,
+			AccountCount:        2,
+			CoveredAccountCount: 2,
+			TotalRemaining:      40,
+		}},
+	}
+
+	metrics, ok := svc.GetUpstreamGroupMetrics(context.Background(), groupID)
+
+	require.True(t, ok)
+	require.Equal(t, 40.0, metrics.TotalRemainingQuota)
+	require.Equal(t, 2, metrics.QuotaAccountCount)
 }
 
 func TestGetUpstreamGroupMetricsRejectsMissingAccountsOrGroup(t *testing.T) {

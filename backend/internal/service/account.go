@@ -56,8 +56,10 @@ type Account struct {
 	SessionWindowEnd    *time.Time
 	SessionWindowStatus string
 
-	ParentAccountID *int64 // non-nil → 影子账号（不持凭据，透传母账号凭据）
-	QuotaDimension  string // 用量维度："" / "global" / "spark"
+	ParentAccountID    *int64 // non-nil → 影子账号（不持凭据，透传母账号凭据）
+	QuotaDimension     string // 用量维度："" / "global" / "spark"
+	QuotaPoolID        *int64 // non-nil -> 使用共享额度池，账号自身 quota_* 不生效
+	QuotaPoolExhausted bool   // 由仓储按额度池当前状态计算，仅供调度热路径使用
 
 	Proxy         *Proxy
 	AccountGroups []AccountGroup
@@ -2525,6 +2527,9 @@ func ValidateQuotaResetConfig(extra map[string]any) error {
 
 // HasAnyQuotaLimit 检查是否配置了任一维度的配额限制
 func (a *Account) HasAnyQuotaLimit() bool {
+	if a.QuotaPoolID != nil {
+		return false
+	}
 	return a.GetQuotaLimit() > 0 || a.GetQuotaDailyLimit() > 0 || a.GetQuotaWeeklyLimit() > 0
 }
 
@@ -2556,6 +2561,9 @@ func (a *Account) IsWeeklyQuotaPeriodExpired() bool {
 
 // IsQuotaExceeded 检查 API Key 账号配额是否已超限（任一维度超限即返回 true）
 func (a *Account) IsQuotaExceeded() bool {
+	if a.QuotaPoolID != nil {
+		return a.QuotaPoolExhausted
+	}
 	// 总额度
 	if limit := a.GetQuotaLimit(); limit > 0 && a.GetQuotaUsed() >= limit {
 		return true

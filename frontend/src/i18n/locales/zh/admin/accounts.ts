@@ -261,6 +261,13 @@ export default {
       quotaLimit: '配额限制',
       quotaLimitPlaceholder: '0 表示不限制',
       quotaLimitHint: '设置日/周/总使用额度（美元），任一维度达到限额后账号暂停调度。Anthropic API Key 账号还可配置客户端亲和。修改限额不会重置已用额度。',
+      quotaPool: {
+        label: '共享额度池',
+        unbound: '不使用共享额度池',
+        loading: '正在加载可用额度池…',
+        hint: '仅显示与当前账号平台一致的额度池。',
+        localLimitIgnored: '账号已加入共享额度池，账号自身的日、周和总额度配置不会参与限额判断。'
+      },
       quotaLimitToggle: '启用配额限制',
       quotaLimitToggleHint: '开启后，当账号用量达到设定额度时自动暂停调度',
       quotaDailyLimit: '日限额',

@@ -46,11 +46,20 @@ func (s *OpsService) GetUpstreamGroupMetrics(ctx context.Context, groupID int64)
 		GroupRateMultiplier: groupRate,
 		AccountCount:        len(accounts),
 	}
+	useUnifiedQuota := s.quotaPoolRepo != nil
+	if useUnifiedQuota {
+		summary, summaryErr := s.quotaPoolRepo.GetGroupQuotaSummary(ctx, groupID)
+		if summaryErr != nil || summary == nil {
+			return nil, false
+		}
+		metrics.TotalRemainingQuota = summary.TotalRemaining
+		metrics.QuotaAccountCount = summary.CoveredAccountCount
+	}
 	now := time.Now()
 	rateAboveCount := 0
 	for i := range accounts {
 		snapshot := readUpstreamAlertAccountSnapshot(&accounts[i], now)
-		if snapshot.remainingQuota != nil {
+		if !useUnifiedQuota && snapshot.remainingQuota != nil {
 			metrics.QuotaAccountCount++
 			metrics.TotalRemainingQuota += *snapshot.remainingQuota
 		}
@@ -90,7 +99,7 @@ func readUpstreamAlertAccountSnapshot(account *Account, now time.Time) upstreamA
 		if rate, ok := firstNumber(data, "effective_rate_multiplier", "resolved_rate_multiplier"); ok && rate >= 0 {
 			snapshot.rateMultiplier = &rate
 		}
-		if remaining, ok := firstNumber(data, "remaining_quota", "remaining_usd", "credits_remaining", "balance"); ok && remaining >= 0 {
+		if remaining, ok := remainingQuotaFromData(data); ok && remaining >= 0 {
 			snapshot.remainingQuota = &remaining
 		}
 	}

@@ -39,6 +39,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/ent/promocode"
 	"github.com/Wei-Shaw/sub2api/ent/promocodeusage"
 	"github.com/Wei-Shaw/sub2api/ent/proxy"
+	"github.com/Wei-Shaw/sub2api/ent/quotapool"
 	"github.com/Wei-Shaw/sub2api/ent/redeemcode"
 	"github.com/Wei-Shaw/sub2api/ent/securitysecret"
 	"github.com/Wei-Shaw/sub2api/ent/setting"
@@ -90,6 +91,7 @@ const (
 	TypePromoCode                     = "PromoCode"
 	TypePromoCodeUsage                = "PromoCodeUsage"
 	TypeProxy                         = "Proxy"
+	TypeQuotaPool                     = "QuotaPool"
 	TypeRedeemCode                    = "RedeemCode"
 	TypeSecuritySecret                = "SecuritySecret"
 	TypeSetting                       = "Setting"
@@ -2330,6 +2332,8 @@ type AccountMutation struct {
 	children                    map[int64]struct{}
 	removedchildren             map[int64]struct{}
 	clearedchildren             bool
+	quota_pool                  *int64
+	clearedquota_pool           bool
 	usage_logs                  map[int64]struct{}
 	removedusage_logs           map[int64]struct{}
 	clearedusage_logs           bool
@@ -3875,6 +3879,55 @@ func (m *AccountMutation) ResetQuotaDimension() {
 	m.quota_dimension = nil
 }
 
+// SetQuotaPoolID sets the "quota_pool_id" field.
+func (m *AccountMutation) SetQuotaPoolID(i int64) {
+	m.quota_pool = &i
+}
+
+// QuotaPoolID returns the value of the "quota_pool_id" field in the mutation.
+func (m *AccountMutation) QuotaPoolID() (r int64, exists bool) {
+	v := m.quota_pool
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldQuotaPoolID returns the old "quota_pool_id" field's value of the Account entity.
+// If the Account object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountMutation) OldQuotaPoolID(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldQuotaPoolID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldQuotaPoolID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldQuotaPoolID: %w", err)
+	}
+	return oldValue.QuotaPoolID, nil
+}
+
+// ClearQuotaPoolID clears the value of the "quota_pool_id" field.
+func (m *AccountMutation) ClearQuotaPoolID() {
+	m.quota_pool = nil
+	m.clearedFields[account.FieldQuotaPoolID] = struct{}{}
+}
+
+// QuotaPoolIDCleared returns if the "quota_pool_id" field was cleared in this mutation.
+func (m *AccountMutation) QuotaPoolIDCleared() bool {
+	_, ok := m.clearedFields[account.FieldQuotaPoolID]
+	return ok
+}
+
+// ResetQuotaPoolID resets all changes to the "quota_pool_id" field.
+func (m *AccountMutation) ResetQuotaPoolID() {
+	m.quota_pool = nil
+	delete(m.clearedFields, account.FieldQuotaPoolID)
+}
+
 // AddGroupIDs adds the "groups" edge to the Group entity by ids.
 func (m *AccountMutation) AddGroupIDs(ids ...int64) {
 	if m.groups == nil {
@@ -4050,6 +4103,33 @@ func (m *AccountMutation) ResetChildren() {
 	m.removedchildren = nil
 }
 
+// ClearQuotaPool clears the "quota_pool" edge to the QuotaPool entity.
+func (m *AccountMutation) ClearQuotaPool() {
+	m.clearedquota_pool = true
+	m.clearedFields[account.FieldQuotaPoolID] = struct{}{}
+}
+
+// QuotaPoolCleared reports if the "quota_pool" edge to the QuotaPool entity was cleared.
+func (m *AccountMutation) QuotaPoolCleared() bool {
+	return m.QuotaPoolIDCleared() || m.clearedquota_pool
+}
+
+// QuotaPoolIDs returns the "quota_pool" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// QuotaPoolID instead. It exists only for internal usage by the builders.
+func (m *AccountMutation) QuotaPoolIDs() (ids []int64) {
+	if id := m.quota_pool; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetQuotaPool resets all changes to the "quota_pool" edge.
+func (m *AccountMutation) ResetQuotaPool() {
+	m.quota_pool = nil
+	m.clearedquota_pool = false
+}
+
 // AddUsageLogIDs adds the "usage_logs" edge to the UsageLog entity by ids.
 func (m *AccountMutation) AddUsageLogIDs(ids ...int64) {
 	if m.usage_logs == nil {
@@ -4138,7 +4218,7 @@ func (m *AccountMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *AccountMutation) Fields() []string {
-	fields := make([]string, 0, 31)
+	fields := make([]string, 0, 32)
 	if m.created_at != nil {
 		fields = append(fields, account.FieldCreatedAt)
 	}
@@ -4232,6 +4312,9 @@ func (m *AccountMutation) Fields() []string {
 	if m.quota_dimension != nil {
 		fields = append(fields, account.FieldQuotaDimension)
 	}
+	if m.quota_pool != nil {
+		fields = append(fields, account.FieldQuotaPoolID)
+	}
 	return fields
 }
 
@@ -4302,6 +4385,8 @@ func (m *AccountMutation) Field(name string) (ent.Value, bool) {
 		return m.ParentAccountID()
 	case account.FieldQuotaDimension:
 		return m.QuotaDimension()
+	case account.FieldQuotaPoolID:
+		return m.QuotaPoolID()
 	}
 	return nil, false
 }
@@ -4373,6 +4458,8 @@ func (m *AccountMutation) OldField(ctx context.Context, name string) (ent.Value,
 		return m.OldParentAccountID(ctx)
 	case account.FieldQuotaDimension:
 		return m.OldQuotaDimension(ctx)
+	case account.FieldQuotaPoolID:
+		return m.OldQuotaPoolID(ctx)
 	}
 	return nil, fmt.Errorf("unknown Account field %s", name)
 }
@@ -4599,6 +4686,13 @@ func (m *AccountMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetQuotaDimension(v)
 		return nil
+	case account.FieldQuotaPoolID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetQuotaPoolID(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Account field %s", name)
 }
@@ -4743,6 +4837,9 @@ func (m *AccountMutation) ClearedFields() []string {
 	if m.FieldCleared(account.FieldParentAccountID) {
 		fields = append(fields, account.FieldParentAccountID)
 	}
+	if m.FieldCleared(account.FieldQuotaPoolID) {
+		fields = append(fields, account.FieldQuotaPoolID)
+	}
 	return fields
 }
 
@@ -4807,6 +4904,9 @@ func (m *AccountMutation) ClearField(name string) error {
 		return nil
 	case account.FieldParentAccountID:
 		m.ClearParentAccountID()
+		return nil
+	case account.FieldQuotaPoolID:
+		m.ClearQuotaPoolID()
 		return nil
 	}
 	return fmt.Errorf("unknown Account nullable field %s", name)
@@ -4909,13 +5009,16 @@ func (m *AccountMutation) ResetField(name string) error {
 	case account.FieldQuotaDimension:
 		m.ResetQuotaDimension()
 		return nil
+	case account.FieldQuotaPoolID:
+		m.ResetQuotaPoolID()
+		return nil
 	}
 	return fmt.Errorf("unknown Account field %s", name)
 }
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *AccountMutation) AddedEdges() []string {
-	edges := make([]string, 0, 5)
+	edges := make([]string, 0, 6)
 	if m.groups != nil {
 		edges = append(edges, account.EdgeGroups)
 	}
@@ -4927,6 +5030,9 @@ func (m *AccountMutation) AddedEdges() []string {
 	}
 	if m.children != nil {
 		edges = append(edges, account.EdgeChildren)
+	}
+	if m.quota_pool != nil {
+		edges = append(edges, account.EdgeQuotaPool)
 	}
 	if m.usage_logs != nil {
 		edges = append(edges, account.EdgeUsageLogs)
@@ -4958,6 +5064,10 @@ func (m *AccountMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case account.EdgeQuotaPool:
+		if id := m.quota_pool; id != nil {
+			return []ent.Value{*id}
+		}
 	case account.EdgeUsageLogs:
 		ids := make([]ent.Value, 0, len(m.usage_logs))
 		for id := range m.usage_logs {
@@ -4970,7 +5080,7 @@ func (m *AccountMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *AccountMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 5)
+	edges := make([]string, 0, 6)
 	if m.removedgroups != nil {
 		edges = append(edges, account.EdgeGroups)
 	}
@@ -5011,7 +5121,7 @@ func (m *AccountMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *AccountMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 5)
+	edges := make([]string, 0, 6)
 	if m.clearedgroups {
 		edges = append(edges, account.EdgeGroups)
 	}
@@ -5023,6 +5133,9 @@ func (m *AccountMutation) ClearedEdges() []string {
 	}
 	if m.clearedchildren {
 		edges = append(edges, account.EdgeChildren)
+	}
+	if m.clearedquota_pool {
+		edges = append(edges, account.EdgeQuotaPool)
 	}
 	if m.clearedusage_logs {
 		edges = append(edges, account.EdgeUsageLogs)
@@ -5042,6 +5155,8 @@ func (m *AccountMutation) EdgeCleared(name string) bool {
 		return m.clearedparent
 	case account.EdgeChildren:
 		return m.clearedchildren
+	case account.EdgeQuotaPool:
+		return m.clearedquota_pool
 	case account.EdgeUsageLogs:
 		return m.clearedusage_logs
 	}
@@ -5057,6 +5172,9 @@ func (m *AccountMutation) ClearEdge(name string) error {
 		return nil
 	case account.EdgeParent:
 		m.ClearParent()
+		return nil
+	case account.EdgeQuotaPool:
+		m.ClearQuotaPool()
 		return nil
 	}
 	return fmt.Errorf("unknown Account unique edge %s", name)
@@ -5077,6 +5195,9 @@ func (m *AccountMutation) ResetEdge(name string) error {
 		return nil
 	case account.EdgeChildren:
 		m.ResetChildren()
+		return nil
+	case account.EdgeQuotaPool:
+		m.ResetQuotaPool()
 		return nil
 	case account.EdgeUsageLogs:
 		m.ResetUsageLogs()
@@ -37600,6 +37721,1629 @@ func (m *ProxyMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown Proxy edge %s", name)
+}
+
+// QuotaPoolMutation represents an operation that mutates the QuotaPool nodes in the graph.
+type QuotaPoolMutation struct {
+	config
+	op                      Op
+	typ                     string
+	id                      *int64
+	created_at              *time.Time
+	updated_at              *time.Time
+	name                    *string
+	platform                *string
+	credential_source       *quotapool.CredentialSource
+	source_account_id       *int64
+	addsource_account_id    *int64
+	probe_base_url          *string
+	probe_api_key_encrypted *string
+	quota_source            *quotapool.QuotaSource
+	total_limit             *float64
+	addtotal_limit          *float64
+	total_used              *float64
+	addtotal_used           *float64
+	remaining_quota         *float64
+	addremaining_quota      *float64
+	last_probe_at           *time.Time
+	fresh_until             *time.Time
+	probe_status            *string
+	last_error              *string
+	enabled                 *bool
+	version                 *int64
+	addversion              *int64
+	clearedFields           map[string]struct{}
+	accounts                map[int64]struct{}
+	removedaccounts         map[int64]struct{}
+	clearedaccounts         bool
+	done                    bool
+	oldValue                func(context.Context) (*QuotaPool, error)
+	predicates              []predicate.QuotaPool
+}
+
+var _ ent.Mutation = (*QuotaPoolMutation)(nil)
+
+// quotapoolOption allows management of the mutation configuration using functional options.
+type quotapoolOption func(*QuotaPoolMutation)
+
+// newQuotaPoolMutation creates new mutation for the QuotaPool entity.
+func newQuotaPoolMutation(c config, op Op, opts ...quotapoolOption) *QuotaPoolMutation {
+	m := &QuotaPoolMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeQuotaPool,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withQuotaPoolID sets the ID field of the mutation.
+func withQuotaPoolID(id int64) quotapoolOption {
+	return func(m *QuotaPoolMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *QuotaPool
+		)
+		m.oldValue = func(ctx context.Context) (*QuotaPool, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().QuotaPool.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withQuotaPool sets the old QuotaPool of the mutation.
+func withQuotaPool(node *QuotaPool) quotapoolOption {
+	return func(m *QuotaPoolMutation) {
+		m.oldValue = func(context.Context) (*QuotaPool, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m QuotaPoolMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m QuotaPoolMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *QuotaPoolMutation) ID() (id int64, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *QuotaPoolMutation) IDs(ctx context.Context) ([]int64, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int64{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().QuotaPool.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *QuotaPoolMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *QuotaPoolMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the QuotaPool entity.
+// If the QuotaPool object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *QuotaPoolMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *QuotaPoolMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *QuotaPoolMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *QuotaPoolMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the QuotaPool entity.
+// If the QuotaPool object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *QuotaPoolMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *QuotaPoolMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetName sets the "name" field.
+func (m *QuotaPoolMutation) SetName(s string) {
+	m.name = &s
+}
+
+// Name returns the value of the "name" field in the mutation.
+func (m *QuotaPoolMutation) Name() (r string, exists bool) {
+	v := m.name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldName returns the old "name" field's value of the QuotaPool entity.
+// If the QuotaPool object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *QuotaPoolMutation) OldName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldName: %w", err)
+	}
+	return oldValue.Name, nil
+}
+
+// ResetName resets all changes to the "name" field.
+func (m *QuotaPoolMutation) ResetName() {
+	m.name = nil
+}
+
+// SetPlatform sets the "platform" field.
+func (m *QuotaPoolMutation) SetPlatform(s string) {
+	m.platform = &s
+}
+
+// Platform returns the value of the "platform" field in the mutation.
+func (m *QuotaPoolMutation) Platform() (r string, exists bool) {
+	v := m.platform
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPlatform returns the old "platform" field's value of the QuotaPool entity.
+// If the QuotaPool object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *QuotaPoolMutation) OldPlatform(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPlatform is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPlatform requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPlatform: %w", err)
+	}
+	return oldValue.Platform, nil
+}
+
+// ResetPlatform resets all changes to the "platform" field.
+func (m *QuotaPoolMutation) ResetPlatform() {
+	m.platform = nil
+}
+
+// SetCredentialSource sets the "credential_source" field.
+func (m *QuotaPoolMutation) SetCredentialSource(qs quotapool.CredentialSource) {
+	m.credential_source = &qs
+}
+
+// CredentialSource returns the value of the "credential_source" field in the mutation.
+func (m *QuotaPoolMutation) CredentialSource() (r quotapool.CredentialSource, exists bool) {
+	v := m.credential_source
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCredentialSource returns the old "credential_source" field's value of the QuotaPool entity.
+// If the QuotaPool object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *QuotaPoolMutation) OldCredentialSource(ctx context.Context) (v quotapool.CredentialSource, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCredentialSource is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCredentialSource requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCredentialSource: %w", err)
+	}
+	return oldValue.CredentialSource, nil
+}
+
+// ResetCredentialSource resets all changes to the "credential_source" field.
+func (m *QuotaPoolMutation) ResetCredentialSource() {
+	m.credential_source = nil
+}
+
+// SetSourceAccountID sets the "source_account_id" field.
+func (m *QuotaPoolMutation) SetSourceAccountID(i int64) {
+	m.source_account_id = &i
+	m.addsource_account_id = nil
+}
+
+// SourceAccountID returns the value of the "source_account_id" field in the mutation.
+func (m *QuotaPoolMutation) SourceAccountID() (r int64, exists bool) {
+	v := m.source_account_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSourceAccountID returns the old "source_account_id" field's value of the QuotaPool entity.
+// If the QuotaPool object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *QuotaPoolMutation) OldSourceAccountID(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSourceAccountID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSourceAccountID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSourceAccountID: %w", err)
+	}
+	return oldValue.SourceAccountID, nil
+}
+
+// AddSourceAccountID adds i to the "source_account_id" field.
+func (m *QuotaPoolMutation) AddSourceAccountID(i int64) {
+	if m.addsource_account_id != nil {
+		*m.addsource_account_id += i
+	} else {
+		m.addsource_account_id = &i
+	}
+}
+
+// AddedSourceAccountID returns the value that was added to the "source_account_id" field in this mutation.
+func (m *QuotaPoolMutation) AddedSourceAccountID() (r int64, exists bool) {
+	v := m.addsource_account_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearSourceAccountID clears the value of the "source_account_id" field.
+func (m *QuotaPoolMutation) ClearSourceAccountID() {
+	m.source_account_id = nil
+	m.addsource_account_id = nil
+	m.clearedFields[quotapool.FieldSourceAccountID] = struct{}{}
+}
+
+// SourceAccountIDCleared returns if the "source_account_id" field was cleared in this mutation.
+func (m *QuotaPoolMutation) SourceAccountIDCleared() bool {
+	_, ok := m.clearedFields[quotapool.FieldSourceAccountID]
+	return ok
+}
+
+// ResetSourceAccountID resets all changes to the "source_account_id" field.
+func (m *QuotaPoolMutation) ResetSourceAccountID() {
+	m.source_account_id = nil
+	m.addsource_account_id = nil
+	delete(m.clearedFields, quotapool.FieldSourceAccountID)
+}
+
+// SetProbeBaseURL sets the "probe_base_url" field.
+func (m *QuotaPoolMutation) SetProbeBaseURL(s string) {
+	m.probe_base_url = &s
+}
+
+// ProbeBaseURL returns the value of the "probe_base_url" field in the mutation.
+func (m *QuotaPoolMutation) ProbeBaseURL() (r string, exists bool) {
+	v := m.probe_base_url
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProbeBaseURL returns the old "probe_base_url" field's value of the QuotaPool entity.
+// If the QuotaPool object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *QuotaPoolMutation) OldProbeBaseURL(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProbeBaseURL is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProbeBaseURL requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProbeBaseURL: %w", err)
+	}
+	return oldValue.ProbeBaseURL, nil
+}
+
+// ClearProbeBaseURL clears the value of the "probe_base_url" field.
+func (m *QuotaPoolMutation) ClearProbeBaseURL() {
+	m.probe_base_url = nil
+	m.clearedFields[quotapool.FieldProbeBaseURL] = struct{}{}
+}
+
+// ProbeBaseURLCleared returns if the "probe_base_url" field was cleared in this mutation.
+func (m *QuotaPoolMutation) ProbeBaseURLCleared() bool {
+	_, ok := m.clearedFields[quotapool.FieldProbeBaseURL]
+	return ok
+}
+
+// ResetProbeBaseURL resets all changes to the "probe_base_url" field.
+func (m *QuotaPoolMutation) ResetProbeBaseURL() {
+	m.probe_base_url = nil
+	delete(m.clearedFields, quotapool.FieldProbeBaseURL)
+}
+
+// SetProbeAPIKeyEncrypted sets the "probe_api_key_encrypted" field.
+func (m *QuotaPoolMutation) SetProbeAPIKeyEncrypted(s string) {
+	m.probe_api_key_encrypted = &s
+}
+
+// ProbeAPIKeyEncrypted returns the value of the "probe_api_key_encrypted" field in the mutation.
+func (m *QuotaPoolMutation) ProbeAPIKeyEncrypted() (r string, exists bool) {
+	v := m.probe_api_key_encrypted
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProbeAPIKeyEncrypted returns the old "probe_api_key_encrypted" field's value of the QuotaPool entity.
+// If the QuotaPool object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *QuotaPoolMutation) OldProbeAPIKeyEncrypted(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProbeAPIKeyEncrypted is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProbeAPIKeyEncrypted requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProbeAPIKeyEncrypted: %w", err)
+	}
+	return oldValue.ProbeAPIKeyEncrypted, nil
+}
+
+// ClearProbeAPIKeyEncrypted clears the value of the "probe_api_key_encrypted" field.
+func (m *QuotaPoolMutation) ClearProbeAPIKeyEncrypted() {
+	m.probe_api_key_encrypted = nil
+	m.clearedFields[quotapool.FieldProbeAPIKeyEncrypted] = struct{}{}
+}
+
+// ProbeAPIKeyEncryptedCleared returns if the "probe_api_key_encrypted" field was cleared in this mutation.
+func (m *QuotaPoolMutation) ProbeAPIKeyEncryptedCleared() bool {
+	_, ok := m.clearedFields[quotapool.FieldProbeAPIKeyEncrypted]
+	return ok
+}
+
+// ResetProbeAPIKeyEncrypted resets all changes to the "probe_api_key_encrypted" field.
+func (m *QuotaPoolMutation) ResetProbeAPIKeyEncrypted() {
+	m.probe_api_key_encrypted = nil
+	delete(m.clearedFields, quotapool.FieldProbeAPIKeyEncrypted)
+}
+
+// SetQuotaSource sets the "quota_source" field.
+func (m *QuotaPoolMutation) SetQuotaSource(qs quotapool.QuotaSource) {
+	m.quota_source = &qs
+}
+
+// QuotaSource returns the value of the "quota_source" field in the mutation.
+func (m *QuotaPoolMutation) QuotaSource() (r quotapool.QuotaSource, exists bool) {
+	v := m.quota_source
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldQuotaSource returns the old "quota_source" field's value of the QuotaPool entity.
+// If the QuotaPool object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *QuotaPoolMutation) OldQuotaSource(ctx context.Context) (v quotapool.QuotaSource, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldQuotaSource is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldQuotaSource requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldQuotaSource: %w", err)
+	}
+	return oldValue.QuotaSource, nil
+}
+
+// ResetQuotaSource resets all changes to the "quota_source" field.
+func (m *QuotaPoolMutation) ResetQuotaSource() {
+	m.quota_source = nil
+}
+
+// SetTotalLimit sets the "total_limit" field.
+func (m *QuotaPoolMutation) SetTotalLimit(f float64) {
+	m.total_limit = &f
+	m.addtotal_limit = nil
+}
+
+// TotalLimit returns the value of the "total_limit" field in the mutation.
+func (m *QuotaPoolMutation) TotalLimit() (r float64, exists bool) {
+	v := m.total_limit
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTotalLimit returns the old "total_limit" field's value of the QuotaPool entity.
+// If the QuotaPool object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *QuotaPoolMutation) OldTotalLimit(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTotalLimit is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTotalLimit requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTotalLimit: %w", err)
+	}
+	return oldValue.TotalLimit, nil
+}
+
+// AddTotalLimit adds f to the "total_limit" field.
+func (m *QuotaPoolMutation) AddTotalLimit(f float64) {
+	if m.addtotal_limit != nil {
+		*m.addtotal_limit += f
+	} else {
+		m.addtotal_limit = &f
+	}
+}
+
+// AddedTotalLimit returns the value that was added to the "total_limit" field in this mutation.
+func (m *QuotaPoolMutation) AddedTotalLimit() (r float64, exists bool) {
+	v := m.addtotal_limit
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetTotalLimit resets all changes to the "total_limit" field.
+func (m *QuotaPoolMutation) ResetTotalLimit() {
+	m.total_limit = nil
+	m.addtotal_limit = nil
+}
+
+// SetTotalUsed sets the "total_used" field.
+func (m *QuotaPoolMutation) SetTotalUsed(f float64) {
+	m.total_used = &f
+	m.addtotal_used = nil
+}
+
+// TotalUsed returns the value of the "total_used" field in the mutation.
+func (m *QuotaPoolMutation) TotalUsed() (r float64, exists bool) {
+	v := m.total_used
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTotalUsed returns the old "total_used" field's value of the QuotaPool entity.
+// If the QuotaPool object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *QuotaPoolMutation) OldTotalUsed(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTotalUsed is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTotalUsed requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTotalUsed: %w", err)
+	}
+	return oldValue.TotalUsed, nil
+}
+
+// AddTotalUsed adds f to the "total_used" field.
+func (m *QuotaPoolMutation) AddTotalUsed(f float64) {
+	if m.addtotal_used != nil {
+		*m.addtotal_used += f
+	} else {
+		m.addtotal_used = &f
+	}
+}
+
+// AddedTotalUsed returns the value that was added to the "total_used" field in this mutation.
+func (m *QuotaPoolMutation) AddedTotalUsed() (r float64, exists bool) {
+	v := m.addtotal_used
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetTotalUsed resets all changes to the "total_used" field.
+func (m *QuotaPoolMutation) ResetTotalUsed() {
+	m.total_used = nil
+	m.addtotal_used = nil
+}
+
+// SetRemainingQuota sets the "remaining_quota" field.
+func (m *QuotaPoolMutation) SetRemainingQuota(f float64) {
+	m.remaining_quota = &f
+	m.addremaining_quota = nil
+}
+
+// RemainingQuota returns the value of the "remaining_quota" field in the mutation.
+func (m *QuotaPoolMutation) RemainingQuota() (r float64, exists bool) {
+	v := m.remaining_quota
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRemainingQuota returns the old "remaining_quota" field's value of the QuotaPool entity.
+// If the QuotaPool object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *QuotaPoolMutation) OldRemainingQuota(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRemainingQuota is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRemainingQuota requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRemainingQuota: %w", err)
+	}
+	return oldValue.RemainingQuota, nil
+}
+
+// AddRemainingQuota adds f to the "remaining_quota" field.
+func (m *QuotaPoolMutation) AddRemainingQuota(f float64) {
+	if m.addremaining_quota != nil {
+		*m.addremaining_quota += f
+	} else {
+		m.addremaining_quota = &f
+	}
+}
+
+// AddedRemainingQuota returns the value that was added to the "remaining_quota" field in this mutation.
+func (m *QuotaPoolMutation) AddedRemainingQuota() (r float64, exists bool) {
+	v := m.addremaining_quota
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRemainingQuota resets all changes to the "remaining_quota" field.
+func (m *QuotaPoolMutation) ResetRemainingQuota() {
+	m.remaining_quota = nil
+	m.addremaining_quota = nil
+}
+
+// SetLastProbeAt sets the "last_probe_at" field.
+func (m *QuotaPoolMutation) SetLastProbeAt(t time.Time) {
+	m.last_probe_at = &t
+}
+
+// LastProbeAt returns the value of the "last_probe_at" field in the mutation.
+func (m *QuotaPoolMutation) LastProbeAt() (r time.Time, exists bool) {
+	v := m.last_probe_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastProbeAt returns the old "last_probe_at" field's value of the QuotaPool entity.
+// If the QuotaPool object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *QuotaPoolMutation) OldLastProbeAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastProbeAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastProbeAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastProbeAt: %w", err)
+	}
+	return oldValue.LastProbeAt, nil
+}
+
+// ClearLastProbeAt clears the value of the "last_probe_at" field.
+func (m *QuotaPoolMutation) ClearLastProbeAt() {
+	m.last_probe_at = nil
+	m.clearedFields[quotapool.FieldLastProbeAt] = struct{}{}
+}
+
+// LastProbeAtCleared returns if the "last_probe_at" field was cleared in this mutation.
+func (m *QuotaPoolMutation) LastProbeAtCleared() bool {
+	_, ok := m.clearedFields[quotapool.FieldLastProbeAt]
+	return ok
+}
+
+// ResetLastProbeAt resets all changes to the "last_probe_at" field.
+func (m *QuotaPoolMutation) ResetLastProbeAt() {
+	m.last_probe_at = nil
+	delete(m.clearedFields, quotapool.FieldLastProbeAt)
+}
+
+// SetFreshUntil sets the "fresh_until" field.
+func (m *QuotaPoolMutation) SetFreshUntil(t time.Time) {
+	m.fresh_until = &t
+}
+
+// FreshUntil returns the value of the "fresh_until" field in the mutation.
+func (m *QuotaPoolMutation) FreshUntil() (r time.Time, exists bool) {
+	v := m.fresh_until
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFreshUntil returns the old "fresh_until" field's value of the QuotaPool entity.
+// If the QuotaPool object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *QuotaPoolMutation) OldFreshUntil(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFreshUntil is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFreshUntil requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFreshUntil: %w", err)
+	}
+	return oldValue.FreshUntil, nil
+}
+
+// ClearFreshUntil clears the value of the "fresh_until" field.
+func (m *QuotaPoolMutation) ClearFreshUntil() {
+	m.fresh_until = nil
+	m.clearedFields[quotapool.FieldFreshUntil] = struct{}{}
+}
+
+// FreshUntilCleared returns if the "fresh_until" field was cleared in this mutation.
+func (m *QuotaPoolMutation) FreshUntilCleared() bool {
+	_, ok := m.clearedFields[quotapool.FieldFreshUntil]
+	return ok
+}
+
+// ResetFreshUntil resets all changes to the "fresh_until" field.
+func (m *QuotaPoolMutation) ResetFreshUntil() {
+	m.fresh_until = nil
+	delete(m.clearedFields, quotapool.FieldFreshUntil)
+}
+
+// SetProbeStatus sets the "probe_status" field.
+func (m *QuotaPoolMutation) SetProbeStatus(s string) {
+	m.probe_status = &s
+}
+
+// ProbeStatus returns the value of the "probe_status" field in the mutation.
+func (m *QuotaPoolMutation) ProbeStatus() (r string, exists bool) {
+	v := m.probe_status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProbeStatus returns the old "probe_status" field's value of the QuotaPool entity.
+// If the QuotaPool object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *QuotaPoolMutation) OldProbeStatus(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProbeStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProbeStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProbeStatus: %w", err)
+	}
+	return oldValue.ProbeStatus, nil
+}
+
+// ResetProbeStatus resets all changes to the "probe_status" field.
+func (m *QuotaPoolMutation) ResetProbeStatus() {
+	m.probe_status = nil
+}
+
+// SetLastError sets the "last_error" field.
+func (m *QuotaPoolMutation) SetLastError(s string) {
+	m.last_error = &s
+}
+
+// LastError returns the value of the "last_error" field in the mutation.
+func (m *QuotaPoolMutation) LastError() (r string, exists bool) {
+	v := m.last_error
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastError returns the old "last_error" field's value of the QuotaPool entity.
+// If the QuotaPool object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *QuotaPoolMutation) OldLastError(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastError is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastError requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastError: %w", err)
+	}
+	return oldValue.LastError, nil
+}
+
+// ClearLastError clears the value of the "last_error" field.
+func (m *QuotaPoolMutation) ClearLastError() {
+	m.last_error = nil
+	m.clearedFields[quotapool.FieldLastError] = struct{}{}
+}
+
+// LastErrorCleared returns if the "last_error" field was cleared in this mutation.
+func (m *QuotaPoolMutation) LastErrorCleared() bool {
+	_, ok := m.clearedFields[quotapool.FieldLastError]
+	return ok
+}
+
+// ResetLastError resets all changes to the "last_error" field.
+func (m *QuotaPoolMutation) ResetLastError() {
+	m.last_error = nil
+	delete(m.clearedFields, quotapool.FieldLastError)
+}
+
+// SetEnabled sets the "enabled" field.
+func (m *QuotaPoolMutation) SetEnabled(b bool) {
+	m.enabled = &b
+}
+
+// Enabled returns the value of the "enabled" field in the mutation.
+func (m *QuotaPoolMutation) Enabled() (r bool, exists bool) {
+	v := m.enabled
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEnabled returns the old "enabled" field's value of the QuotaPool entity.
+// If the QuotaPool object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *QuotaPoolMutation) OldEnabled(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEnabled is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEnabled requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEnabled: %w", err)
+	}
+	return oldValue.Enabled, nil
+}
+
+// ResetEnabled resets all changes to the "enabled" field.
+func (m *QuotaPoolMutation) ResetEnabled() {
+	m.enabled = nil
+}
+
+// SetVersion sets the "version" field.
+func (m *QuotaPoolMutation) SetVersion(i int64) {
+	m.version = &i
+	m.addversion = nil
+}
+
+// Version returns the value of the "version" field in the mutation.
+func (m *QuotaPoolMutation) Version() (r int64, exists bool) {
+	v := m.version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVersion returns the old "version" field's value of the QuotaPool entity.
+// If the QuotaPool object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *QuotaPoolMutation) OldVersion(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVersion: %w", err)
+	}
+	return oldValue.Version, nil
+}
+
+// AddVersion adds i to the "version" field.
+func (m *QuotaPoolMutation) AddVersion(i int64) {
+	if m.addversion != nil {
+		*m.addversion += i
+	} else {
+		m.addversion = &i
+	}
+}
+
+// AddedVersion returns the value that was added to the "version" field in this mutation.
+func (m *QuotaPoolMutation) AddedVersion() (r int64, exists bool) {
+	v := m.addversion
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetVersion resets all changes to the "version" field.
+func (m *QuotaPoolMutation) ResetVersion() {
+	m.version = nil
+	m.addversion = nil
+}
+
+// AddAccountIDs adds the "accounts" edge to the Account entity by ids.
+func (m *QuotaPoolMutation) AddAccountIDs(ids ...int64) {
+	if m.accounts == nil {
+		m.accounts = make(map[int64]struct{})
+	}
+	for i := range ids {
+		m.accounts[ids[i]] = struct{}{}
+	}
+}
+
+// ClearAccounts clears the "accounts" edge to the Account entity.
+func (m *QuotaPoolMutation) ClearAccounts() {
+	m.clearedaccounts = true
+}
+
+// AccountsCleared reports if the "accounts" edge to the Account entity was cleared.
+func (m *QuotaPoolMutation) AccountsCleared() bool {
+	return m.clearedaccounts
+}
+
+// RemoveAccountIDs removes the "accounts" edge to the Account entity by IDs.
+func (m *QuotaPoolMutation) RemoveAccountIDs(ids ...int64) {
+	if m.removedaccounts == nil {
+		m.removedaccounts = make(map[int64]struct{})
+	}
+	for i := range ids {
+		delete(m.accounts, ids[i])
+		m.removedaccounts[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedAccounts returns the removed IDs of the "accounts" edge to the Account entity.
+func (m *QuotaPoolMutation) RemovedAccountsIDs() (ids []int64) {
+	for id := range m.removedaccounts {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// AccountsIDs returns the "accounts" edge IDs in the mutation.
+func (m *QuotaPoolMutation) AccountsIDs() (ids []int64) {
+	for id := range m.accounts {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetAccounts resets all changes to the "accounts" edge.
+func (m *QuotaPoolMutation) ResetAccounts() {
+	m.accounts = nil
+	m.clearedaccounts = false
+	m.removedaccounts = nil
+}
+
+// Where appends a list predicates to the QuotaPoolMutation builder.
+func (m *QuotaPoolMutation) Where(ps ...predicate.QuotaPool) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the QuotaPoolMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *QuotaPoolMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.QuotaPool, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *QuotaPoolMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *QuotaPoolMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (QuotaPool).
+func (m *QuotaPoolMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *QuotaPoolMutation) Fields() []string {
+	fields := make([]string, 0, 18)
+	if m.created_at != nil {
+		fields = append(fields, quotapool.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, quotapool.FieldUpdatedAt)
+	}
+	if m.name != nil {
+		fields = append(fields, quotapool.FieldName)
+	}
+	if m.platform != nil {
+		fields = append(fields, quotapool.FieldPlatform)
+	}
+	if m.credential_source != nil {
+		fields = append(fields, quotapool.FieldCredentialSource)
+	}
+	if m.source_account_id != nil {
+		fields = append(fields, quotapool.FieldSourceAccountID)
+	}
+	if m.probe_base_url != nil {
+		fields = append(fields, quotapool.FieldProbeBaseURL)
+	}
+	if m.probe_api_key_encrypted != nil {
+		fields = append(fields, quotapool.FieldProbeAPIKeyEncrypted)
+	}
+	if m.quota_source != nil {
+		fields = append(fields, quotapool.FieldQuotaSource)
+	}
+	if m.total_limit != nil {
+		fields = append(fields, quotapool.FieldTotalLimit)
+	}
+	if m.total_used != nil {
+		fields = append(fields, quotapool.FieldTotalUsed)
+	}
+	if m.remaining_quota != nil {
+		fields = append(fields, quotapool.FieldRemainingQuota)
+	}
+	if m.last_probe_at != nil {
+		fields = append(fields, quotapool.FieldLastProbeAt)
+	}
+	if m.fresh_until != nil {
+		fields = append(fields, quotapool.FieldFreshUntil)
+	}
+	if m.probe_status != nil {
+		fields = append(fields, quotapool.FieldProbeStatus)
+	}
+	if m.last_error != nil {
+		fields = append(fields, quotapool.FieldLastError)
+	}
+	if m.enabled != nil {
+		fields = append(fields, quotapool.FieldEnabled)
+	}
+	if m.version != nil {
+		fields = append(fields, quotapool.FieldVersion)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *QuotaPoolMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case quotapool.FieldCreatedAt:
+		return m.CreatedAt()
+	case quotapool.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case quotapool.FieldName:
+		return m.Name()
+	case quotapool.FieldPlatform:
+		return m.Platform()
+	case quotapool.FieldCredentialSource:
+		return m.CredentialSource()
+	case quotapool.FieldSourceAccountID:
+		return m.SourceAccountID()
+	case quotapool.FieldProbeBaseURL:
+		return m.ProbeBaseURL()
+	case quotapool.FieldProbeAPIKeyEncrypted:
+		return m.ProbeAPIKeyEncrypted()
+	case quotapool.FieldQuotaSource:
+		return m.QuotaSource()
+	case quotapool.FieldTotalLimit:
+		return m.TotalLimit()
+	case quotapool.FieldTotalUsed:
+		return m.TotalUsed()
+	case quotapool.FieldRemainingQuota:
+		return m.RemainingQuota()
+	case quotapool.FieldLastProbeAt:
+		return m.LastProbeAt()
+	case quotapool.FieldFreshUntil:
+		return m.FreshUntil()
+	case quotapool.FieldProbeStatus:
+		return m.ProbeStatus()
+	case quotapool.FieldLastError:
+		return m.LastError()
+	case quotapool.FieldEnabled:
+		return m.Enabled()
+	case quotapool.FieldVersion:
+		return m.Version()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *QuotaPoolMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case quotapool.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case quotapool.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case quotapool.FieldName:
+		return m.OldName(ctx)
+	case quotapool.FieldPlatform:
+		return m.OldPlatform(ctx)
+	case quotapool.FieldCredentialSource:
+		return m.OldCredentialSource(ctx)
+	case quotapool.FieldSourceAccountID:
+		return m.OldSourceAccountID(ctx)
+	case quotapool.FieldProbeBaseURL:
+		return m.OldProbeBaseURL(ctx)
+	case quotapool.FieldProbeAPIKeyEncrypted:
+		return m.OldProbeAPIKeyEncrypted(ctx)
+	case quotapool.FieldQuotaSource:
+		return m.OldQuotaSource(ctx)
+	case quotapool.FieldTotalLimit:
+		return m.OldTotalLimit(ctx)
+	case quotapool.FieldTotalUsed:
+		return m.OldTotalUsed(ctx)
+	case quotapool.FieldRemainingQuota:
+		return m.OldRemainingQuota(ctx)
+	case quotapool.FieldLastProbeAt:
+		return m.OldLastProbeAt(ctx)
+	case quotapool.FieldFreshUntil:
+		return m.OldFreshUntil(ctx)
+	case quotapool.FieldProbeStatus:
+		return m.OldProbeStatus(ctx)
+	case quotapool.FieldLastError:
+		return m.OldLastError(ctx)
+	case quotapool.FieldEnabled:
+		return m.OldEnabled(ctx)
+	case quotapool.FieldVersion:
+		return m.OldVersion(ctx)
+	}
+	return nil, fmt.Errorf("unknown QuotaPool field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *QuotaPoolMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case quotapool.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case quotapool.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case quotapool.FieldName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetName(v)
+		return nil
+	case quotapool.FieldPlatform:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPlatform(v)
+		return nil
+	case quotapool.FieldCredentialSource:
+		v, ok := value.(quotapool.CredentialSource)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCredentialSource(v)
+		return nil
+	case quotapool.FieldSourceAccountID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSourceAccountID(v)
+		return nil
+	case quotapool.FieldProbeBaseURL:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProbeBaseURL(v)
+		return nil
+	case quotapool.FieldProbeAPIKeyEncrypted:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProbeAPIKeyEncrypted(v)
+		return nil
+	case quotapool.FieldQuotaSource:
+		v, ok := value.(quotapool.QuotaSource)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetQuotaSource(v)
+		return nil
+	case quotapool.FieldTotalLimit:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTotalLimit(v)
+		return nil
+	case quotapool.FieldTotalUsed:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTotalUsed(v)
+		return nil
+	case quotapool.FieldRemainingQuota:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRemainingQuota(v)
+		return nil
+	case quotapool.FieldLastProbeAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastProbeAt(v)
+		return nil
+	case quotapool.FieldFreshUntil:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFreshUntil(v)
+		return nil
+	case quotapool.FieldProbeStatus:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProbeStatus(v)
+		return nil
+	case quotapool.FieldLastError:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastError(v)
+		return nil
+	case quotapool.FieldEnabled:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEnabled(v)
+		return nil
+	case quotapool.FieldVersion:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVersion(v)
+		return nil
+	}
+	return fmt.Errorf("unknown QuotaPool field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *QuotaPoolMutation) AddedFields() []string {
+	var fields []string
+	if m.addsource_account_id != nil {
+		fields = append(fields, quotapool.FieldSourceAccountID)
+	}
+	if m.addtotal_limit != nil {
+		fields = append(fields, quotapool.FieldTotalLimit)
+	}
+	if m.addtotal_used != nil {
+		fields = append(fields, quotapool.FieldTotalUsed)
+	}
+	if m.addremaining_quota != nil {
+		fields = append(fields, quotapool.FieldRemainingQuota)
+	}
+	if m.addversion != nil {
+		fields = append(fields, quotapool.FieldVersion)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *QuotaPoolMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case quotapool.FieldSourceAccountID:
+		return m.AddedSourceAccountID()
+	case quotapool.FieldTotalLimit:
+		return m.AddedTotalLimit()
+	case quotapool.FieldTotalUsed:
+		return m.AddedTotalUsed()
+	case quotapool.FieldRemainingQuota:
+		return m.AddedRemainingQuota()
+	case quotapool.FieldVersion:
+		return m.AddedVersion()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *QuotaPoolMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case quotapool.FieldSourceAccountID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSourceAccountID(v)
+		return nil
+	case quotapool.FieldTotalLimit:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddTotalLimit(v)
+		return nil
+	case quotapool.FieldTotalUsed:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddTotalUsed(v)
+		return nil
+	case quotapool.FieldRemainingQuota:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRemainingQuota(v)
+		return nil
+	case quotapool.FieldVersion:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddVersion(v)
+		return nil
+	}
+	return fmt.Errorf("unknown QuotaPool numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *QuotaPoolMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(quotapool.FieldSourceAccountID) {
+		fields = append(fields, quotapool.FieldSourceAccountID)
+	}
+	if m.FieldCleared(quotapool.FieldProbeBaseURL) {
+		fields = append(fields, quotapool.FieldProbeBaseURL)
+	}
+	if m.FieldCleared(quotapool.FieldProbeAPIKeyEncrypted) {
+		fields = append(fields, quotapool.FieldProbeAPIKeyEncrypted)
+	}
+	if m.FieldCleared(quotapool.FieldLastProbeAt) {
+		fields = append(fields, quotapool.FieldLastProbeAt)
+	}
+	if m.FieldCleared(quotapool.FieldFreshUntil) {
+		fields = append(fields, quotapool.FieldFreshUntil)
+	}
+	if m.FieldCleared(quotapool.FieldLastError) {
+		fields = append(fields, quotapool.FieldLastError)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *QuotaPoolMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *QuotaPoolMutation) ClearField(name string) error {
+	switch name {
+	case quotapool.FieldSourceAccountID:
+		m.ClearSourceAccountID()
+		return nil
+	case quotapool.FieldProbeBaseURL:
+		m.ClearProbeBaseURL()
+		return nil
+	case quotapool.FieldProbeAPIKeyEncrypted:
+		m.ClearProbeAPIKeyEncrypted()
+		return nil
+	case quotapool.FieldLastProbeAt:
+		m.ClearLastProbeAt()
+		return nil
+	case quotapool.FieldFreshUntil:
+		m.ClearFreshUntil()
+		return nil
+	case quotapool.FieldLastError:
+		m.ClearLastError()
+		return nil
+	}
+	return fmt.Errorf("unknown QuotaPool nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *QuotaPoolMutation) ResetField(name string) error {
+	switch name {
+	case quotapool.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case quotapool.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case quotapool.FieldName:
+		m.ResetName()
+		return nil
+	case quotapool.FieldPlatform:
+		m.ResetPlatform()
+		return nil
+	case quotapool.FieldCredentialSource:
+		m.ResetCredentialSource()
+		return nil
+	case quotapool.FieldSourceAccountID:
+		m.ResetSourceAccountID()
+		return nil
+	case quotapool.FieldProbeBaseURL:
+		m.ResetProbeBaseURL()
+		return nil
+	case quotapool.FieldProbeAPIKeyEncrypted:
+		m.ResetProbeAPIKeyEncrypted()
+		return nil
+	case quotapool.FieldQuotaSource:
+		m.ResetQuotaSource()
+		return nil
+	case quotapool.FieldTotalLimit:
+		m.ResetTotalLimit()
+		return nil
+	case quotapool.FieldTotalUsed:
+		m.ResetTotalUsed()
+		return nil
+	case quotapool.FieldRemainingQuota:
+		m.ResetRemainingQuota()
+		return nil
+	case quotapool.FieldLastProbeAt:
+		m.ResetLastProbeAt()
+		return nil
+	case quotapool.FieldFreshUntil:
+		m.ResetFreshUntil()
+		return nil
+	case quotapool.FieldProbeStatus:
+		m.ResetProbeStatus()
+		return nil
+	case quotapool.FieldLastError:
+		m.ResetLastError()
+		return nil
+	case quotapool.FieldEnabled:
+		m.ResetEnabled()
+		return nil
+	case quotapool.FieldVersion:
+		m.ResetVersion()
+		return nil
+	}
+	return fmt.Errorf("unknown QuotaPool field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *QuotaPoolMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.accounts != nil {
+		edges = append(edges, quotapool.EdgeAccounts)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *QuotaPoolMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case quotapool.EdgeAccounts:
+		ids := make([]ent.Value, 0, len(m.accounts))
+		for id := range m.accounts {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *QuotaPoolMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.removedaccounts != nil {
+		edges = append(edges, quotapool.EdgeAccounts)
+	}
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *QuotaPoolMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case quotapool.EdgeAccounts:
+		ids := make([]ent.Value, 0, len(m.removedaccounts))
+		for id := range m.removedaccounts {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *QuotaPoolMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedaccounts {
+		edges = append(edges, quotapool.EdgeAccounts)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *QuotaPoolMutation) EdgeCleared(name string) bool {
+	switch name {
+	case quotapool.EdgeAccounts:
+		return m.clearedaccounts
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *QuotaPoolMutation) ClearEdge(name string) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown QuotaPool unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *QuotaPoolMutation) ResetEdge(name string) error {
+	switch name {
+	case quotapool.EdgeAccounts:
+		m.ResetAccounts()
+		return nil
+	}
+	return fmt.Errorf("unknown QuotaPool edge %s", name)
 }
 
 // RedeemCodeMutation represents an operation that mutates the RedeemCode nodes in the graph.

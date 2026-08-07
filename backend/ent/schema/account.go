@@ -201,6 +201,8 @@ func (Account) Fields() []ent.Field {
 			Comment("Parent account id for a linked spark shadow (NULL = normal)."),
 		field.Enum("quota_dimension").Values("global", "spark").Default("global").
 			Comment("'global' (default) or 'spark' (shadow reads codex_bengalfox)."),
+		field.Int64("quota_pool_id").Optional().Nillable().
+			Comment("Shared upstream quota pool; account-local quota_* is ignored when set."),
 	}
 }
 
@@ -224,6 +226,9 @@ func (Account) Edges() []ent.Edge {
 			Annotations(entsql.OnDelete(entsql.Restrict)).
 			From("parent").
 			Field("parent_account_id").
+			Unique(),
+		edge.To("quota_pool", QuotaPool.Type).
+			Field("quota_pool_id").
 			Unique(),
 		// usage_logs: 该账户的使用日志
 		edge.To("usage_logs", UsageLog.Type),
@@ -249,5 +254,6 @@ func (Account) Indexes() []ent.Index {
 		index.Fields("priority", "status"),
 		index.Fields("deleted_at"), // 软删除查询优化
 		index.Fields("parent_account_id"),
+		index.Fields("quota_pool_id"),
 	}
 }

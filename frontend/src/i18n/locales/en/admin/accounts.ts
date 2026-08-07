@@ -351,6 +351,13 @@ export default {
       quotaLimit: 'Quota Limit',
       quotaLimitPlaceholder: '0 means unlimited',
       quotaLimitHint: 'Set daily/weekly/total spending limits (USD). Anthropic API key accounts can also configure client affinity. Changing limits won\'t reset usage.',
+      quotaPool: {
+        label: 'Shared quota pool',
+        unbound: 'Do not use a shared quota pool',
+        loading: 'Loading available quota pools...',
+        hint: 'Only quota pools for this account platform are shown.',
+        localLimitIgnored: 'This account uses a shared quota pool. Its own daily, weekly, and total quota settings are ignored.'
+      },
       quotaLimitToggle: 'Enable Quota Limit',
       quotaLimitToggleHint: 'When enabled, account will be paused when usage reaches the set limit',
       quotaDailyLimit: 'Daily Limit',

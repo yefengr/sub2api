@@ -14,6 +14,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/ent/account"
 	"github.com/Wei-Shaw/sub2api/ent/group"
 	"github.com/Wei-Shaw/sub2api/ent/proxy"
+	"github.com/Wei-Shaw/sub2api/ent/quotapool"
 	"github.com/Wei-Shaw/sub2api/ent/usagelog"
 )
 
@@ -419,6 +420,20 @@ func (_c *AccountCreate) SetNillableQuotaDimension(v *account.QuotaDimension) *A
 	return _c
 }
 
+// SetQuotaPoolID sets the "quota_pool_id" field.
+func (_c *AccountCreate) SetQuotaPoolID(v int64) *AccountCreate {
+	_c.mutation.SetQuotaPoolID(v)
+	return _c
+}
+
+// SetNillableQuotaPoolID sets the "quota_pool_id" field if the given value is not nil.
+func (_c *AccountCreate) SetNillableQuotaPoolID(v *int64) *AccountCreate {
+	if v != nil {
+		_c.SetQuotaPoolID(*v)
+	}
+	return _c
+}
+
 // AddGroupIDs adds the "groups" edge to the Group entity by IDs.
 func (_c *AccountCreate) AddGroupIDs(ids ...int64) *AccountCreate {
 	_c.mutation.AddGroupIDs(ids...)
@@ -471,6 +486,11 @@ func (_c *AccountCreate) AddChildren(v ...*Account) *AccountCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddChildIDs(ids...)
+}
+
+// SetQuotaPool sets the "quota_pool" edge to the QuotaPool entity.
+func (_c *AccountCreate) SetQuotaPool(v *QuotaPool) *AccountCreate {
+	return _c.SetQuotaPoolID(v.ID)
 }
 
 // AddUsageLogIDs adds the "usage_logs" edge to the UsageLog entity by IDs.
@@ -869,6 +889,23 @@ func (_c *AccountCreate) createSpec() (*Account, *sqlgraph.CreateSpec) {
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.QuotaPoolIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   account.QuotaPoolTable,
+			Columns: []string{account.QuotaPoolColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(quotapool.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.QuotaPoolID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.UsageLogsIDs(); len(nodes) > 0 {
@@ -1428,6 +1465,24 @@ func (u *AccountUpsert) SetQuotaDimension(v account.QuotaDimension) *AccountUpse
 // UpdateQuotaDimension sets the "quota_dimension" field to the value that was provided on create.
 func (u *AccountUpsert) UpdateQuotaDimension() *AccountUpsert {
 	u.SetExcluded(account.FieldQuotaDimension)
+	return u
+}
+
+// SetQuotaPoolID sets the "quota_pool_id" field.
+func (u *AccountUpsert) SetQuotaPoolID(v int64) *AccountUpsert {
+	u.Set(account.FieldQuotaPoolID, v)
+	return u
+}
+
+// UpdateQuotaPoolID sets the "quota_pool_id" field to the value that was provided on create.
+func (u *AccountUpsert) UpdateQuotaPoolID() *AccountUpsert {
+	u.SetExcluded(account.FieldQuotaPoolID)
+	return u
+}
+
+// ClearQuotaPoolID clears the value of the "quota_pool_id" field.
+func (u *AccountUpsert) ClearQuotaPoolID() *AccountUpsert {
+	u.SetNull(account.FieldQuotaPoolID)
 	return u
 }
 
@@ -2047,6 +2102,27 @@ func (u *AccountUpsertOne) SetQuotaDimension(v account.QuotaDimension) *AccountU
 func (u *AccountUpsertOne) UpdateQuotaDimension() *AccountUpsertOne {
 	return u.Update(func(s *AccountUpsert) {
 		s.UpdateQuotaDimension()
+	})
+}
+
+// SetQuotaPoolID sets the "quota_pool_id" field.
+func (u *AccountUpsertOne) SetQuotaPoolID(v int64) *AccountUpsertOne {
+	return u.Update(func(s *AccountUpsert) {
+		s.SetQuotaPoolID(v)
+	})
+}
+
+// UpdateQuotaPoolID sets the "quota_pool_id" field to the value that was provided on create.
+func (u *AccountUpsertOne) UpdateQuotaPoolID() *AccountUpsertOne {
+	return u.Update(func(s *AccountUpsert) {
+		s.UpdateQuotaPoolID()
+	})
+}
+
+// ClearQuotaPoolID clears the value of the "quota_pool_id" field.
+func (u *AccountUpsertOne) ClearQuotaPoolID() *AccountUpsertOne {
+	return u.Update(func(s *AccountUpsert) {
+		s.ClearQuotaPoolID()
 	})
 }
 
@@ -2832,6 +2908,27 @@ func (u *AccountUpsertBulk) SetQuotaDimension(v account.QuotaDimension) *Account
 func (u *AccountUpsertBulk) UpdateQuotaDimension() *AccountUpsertBulk {
 	return u.Update(func(s *AccountUpsert) {
 		s.UpdateQuotaDimension()
+	})
+}
+
+// SetQuotaPoolID sets the "quota_pool_id" field.
+func (u *AccountUpsertBulk) SetQuotaPoolID(v int64) *AccountUpsertBulk {
+	return u.Update(func(s *AccountUpsert) {
+		s.SetQuotaPoolID(v)
+	})
+}
+
+// UpdateQuotaPoolID sets the "quota_pool_id" field to the value that was provided on create.
+func (u *AccountUpsertBulk) UpdateQuotaPoolID() *AccountUpsertBulk {
+	return u.Update(func(s *AccountUpsert) {
+		s.UpdateQuotaPoolID()
+	})
+}
+
+// ClearQuotaPoolID clears the value of the "quota_pool_id" field.
+func (u *AccountUpsertBulk) ClearQuotaPoolID() *AccountUpsertBulk {
+	return u.Update(func(s *AccountUpsert) {
+		s.ClearQuotaPoolID()
 	})
 }
 

@@ -15,6 +15,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/ent/group"
 	"github.com/Wei-Shaw/sub2api/ent/predicate"
 	"github.com/Wei-Shaw/sub2api/ent/proxy"
+	"github.com/Wei-Shaw/sub2api/ent/quotapool"
 	"github.com/Wei-Shaw/sub2api/ent/usagelog"
 )
 
@@ -564,6 +565,26 @@ func (_u *AccountUpdate) SetNillableQuotaDimension(v *account.QuotaDimension) *A
 	return _u
 }
 
+// SetQuotaPoolID sets the "quota_pool_id" field.
+func (_u *AccountUpdate) SetQuotaPoolID(v int64) *AccountUpdate {
+	_u.mutation.SetQuotaPoolID(v)
+	return _u
+}
+
+// SetNillableQuotaPoolID sets the "quota_pool_id" field if the given value is not nil.
+func (_u *AccountUpdate) SetNillableQuotaPoolID(v *int64) *AccountUpdate {
+	if v != nil {
+		_u.SetQuotaPoolID(*v)
+	}
+	return _u
+}
+
+// ClearQuotaPoolID clears the value of the "quota_pool_id" field.
+func (_u *AccountUpdate) ClearQuotaPoolID() *AccountUpdate {
+	_u.mutation.ClearQuotaPoolID()
+	return _u
+}
+
 // AddGroupIDs adds the "groups" edge to the Group entity by IDs.
 func (_u *AccountUpdate) AddGroupIDs(ids ...int64) *AccountUpdate {
 	_u.mutation.AddGroupIDs(ids...)
@@ -616,6 +637,11 @@ func (_u *AccountUpdate) AddChildren(v ...*Account) *AccountUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.AddChildIDs(ids...)
+}
+
+// SetQuotaPool sets the "quota_pool" edge to the QuotaPool entity.
+func (_u *AccountUpdate) SetQuotaPool(v *QuotaPool) *AccountUpdate {
+	return _u.SetQuotaPoolID(v.ID)
 }
 
 // AddUsageLogIDs adds the "usage_logs" edge to the UsageLog entity by IDs.
@@ -690,6 +716,12 @@ func (_u *AccountUpdate) RemoveChildren(v ...*Account) *AccountUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveChildIDs(ids...)
+}
+
+// ClearQuotaPool clears the "quota_pool" edge to the QuotaPool entity.
+func (_u *AccountUpdate) ClearQuotaPool() *AccountUpdate {
+	_u.mutation.ClearQuotaPool()
+	return _u
 }
 
 // ClearUsageLogs clears all "usage_logs" edges to the UsageLog entity.
@@ -1099,6 +1131,35 @@ func (_u *AccountUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(account.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.QuotaPoolCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   account.QuotaPoolTable,
+			Columns: []string{account.QuotaPoolColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(quotapool.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.QuotaPoolIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   account.QuotaPoolTable,
+			Columns: []string{account.QuotaPoolColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(quotapool.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {
@@ -1704,6 +1765,26 @@ func (_u *AccountUpdateOne) SetNillableQuotaDimension(v *account.QuotaDimension)
 	return _u
 }
 
+// SetQuotaPoolID sets the "quota_pool_id" field.
+func (_u *AccountUpdateOne) SetQuotaPoolID(v int64) *AccountUpdateOne {
+	_u.mutation.SetQuotaPoolID(v)
+	return _u
+}
+
+// SetNillableQuotaPoolID sets the "quota_pool_id" field if the given value is not nil.
+func (_u *AccountUpdateOne) SetNillableQuotaPoolID(v *int64) *AccountUpdateOne {
+	if v != nil {
+		_u.SetQuotaPoolID(*v)
+	}
+	return _u
+}
+
+// ClearQuotaPoolID clears the value of the "quota_pool_id" field.
+func (_u *AccountUpdateOne) ClearQuotaPoolID() *AccountUpdateOne {
+	_u.mutation.ClearQuotaPoolID()
+	return _u
+}
+
 // AddGroupIDs adds the "groups" edge to the Group entity by IDs.
 func (_u *AccountUpdateOne) AddGroupIDs(ids ...int64) *AccountUpdateOne {
 	_u.mutation.AddGroupIDs(ids...)
@@ -1756,6 +1837,11 @@ func (_u *AccountUpdateOne) AddChildren(v ...*Account) *AccountUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.AddChildIDs(ids...)
+}
+
+// SetQuotaPool sets the "quota_pool" edge to the QuotaPool entity.
+func (_u *AccountUpdateOne) SetQuotaPool(v *QuotaPool) *AccountUpdateOne {
+	return _u.SetQuotaPoolID(v.ID)
 }
 
 // AddUsageLogIDs adds the "usage_logs" edge to the UsageLog entity by IDs.
@@ -1830,6 +1916,12 @@ func (_u *AccountUpdateOne) RemoveChildren(v ...*Account) *AccountUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveChildIDs(ids...)
+}
+
+// ClearQuotaPool clears the "quota_pool" edge to the QuotaPool entity.
+func (_u *AccountUpdateOne) ClearQuotaPool() *AccountUpdateOne {
+	_u.mutation.ClearQuotaPool()
+	return _u
 }
 
 // ClearUsageLogs clears all "usage_logs" edges to the UsageLog entity.
@@ -2269,6 +2361,35 @@ func (_u *AccountUpdateOne) sqlSave(ctx context.Context) (_node *Account, err er
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(account.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.QuotaPoolCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   account.QuotaPoolTable,
+			Columns: []string{account.QuotaPoolColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(quotapool.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.QuotaPoolIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   account.QuotaPoolTable,
+			Columns: []string{account.QuotaPoolColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(quotapool.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {

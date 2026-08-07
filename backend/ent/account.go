@@ -12,6 +12,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"github.com/Wei-Shaw/sub2api/ent/account"
 	"github.com/Wei-Shaw/sub2api/ent/proxy"
+	"github.com/Wei-Shaw/sub2api/ent/quotapool"
 )
 
 // Account is the model entity for the Account schema.
@@ -81,6 +82,8 @@ type Account struct {
 	ParentAccountID *int64 `json:"parent_account_id,omitempty"`
 	// 'global' (default) or 'spark' (shadow reads codex_bengalfox).
 	QuotaDimension account.QuotaDimension `json:"quota_dimension,omitempty"`
+	// Shared upstream quota pool; account-local quota_* is ignored when set.
+	QuotaPoolID *int64 `json:"quota_pool_id,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the AccountQuery when eager-loading is set.
 	Edges        AccountEdges `json:"edges"`
@@ -97,13 +100,15 @@ type AccountEdges struct {
 	Parent *Account `json:"parent,omitempty"`
 	// Children holds the value of the children edge.
 	Children []*Account `json:"children,omitempty"`
+	// QuotaPool holds the value of the quota_pool edge.
+	QuotaPool *QuotaPool `json:"quota_pool,omitempty"`
 	// UsageLogs holds the value of the usage_logs edge.
 	UsageLogs []*UsageLog `json:"usage_logs,omitempty"`
 	// AccountGroups holds the value of the account_groups edge.
 	AccountGroups []*AccountGroup `json:"account_groups,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [6]bool
+	loadedTypes [7]bool
 }
 
 // GroupsOrErr returns the Groups value or an error if the edge
@@ -146,10 +151,21 @@ func (e AccountEdges) ChildrenOrErr() ([]*Account, error) {
 	return nil, &NotLoadedError{edge: "children"}
 }
 
+// QuotaPoolOrErr returns the QuotaPool value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e AccountEdges) QuotaPoolOrErr() (*QuotaPool, error) {
+	if e.QuotaPool != nil {
+		return e.QuotaPool, nil
+	} else if e.loadedTypes[4] {
+		return nil, &NotFoundError{label: quotapool.Label}
+	}
+	return nil, &NotLoadedError{edge: "quota_pool"}
+}
+
 // UsageLogsOrErr returns the UsageLogs value or an error if the edge
 // was not loaded in eager-loading.
 func (e AccountEdges) UsageLogsOrErr() ([]*UsageLog, error) {
-	if e.loadedTypes[4] {
+	if e.loadedTypes[5] {
 		return e.UsageLogs, nil
 	}
 	return nil, &NotLoadedError{edge: "usage_logs"}
@@ -158,7 +174,7 @@ func (e AccountEdges) UsageLogsOrErr() ([]*UsageLog, error) {
 // AccountGroupsOrErr returns the AccountGroups value or an error if the edge
 // was not loaded in eager-loading.
 func (e AccountEdges) AccountGroupsOrErr() ([]*AccountGroup, error) {
-	if e.loadedTypes[5] {
+	if e.loadedTypes[6] {
 		return e.AccountGroups, nil
 	}
 	return nil, &NotLoadedError{edge: "account_groups"}
@@ -175,7 +191,7 @@ func (*Account) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case account.FieldRateMultiplier:
 			values[i] = new(sql.NullFloat64)
-		case account.FieldID, account.FieldProxyID, account.FieldProxyFallbackOriginID, account.FieldConcurrency, account.FieldLoadFactor, account.FieldPriority, account.FieldParentAccountID:
+		case account.FieldID, account.FieldProxyID, account.FieldProxyFallbackOriginID, account.FieldConcurrency, account.FieldLoadFactor, account.FieldPriority, account.FieldParentAccountID, account.FieldQuotaPoolID:
 			values[i] = new(sql.NullInt64)
 		case account.FieldName, account.FieldNotes, account.FieldPlatform, account.FieldType, account.FieldStatus, account.FieldErrorMessage, account.FieldTempUnschedulableReason, account.FieldSessionWindowStatus, account.FieldQuotaDimension:
 			values[i] = new(sql.NullString)
@@ -409,6 +425,13 @@ func (_m *Account) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.QuotaDimension = account.QuotaDimension(value.String)
 			}
+		case account.FieldQuotaPoolID:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field quota_pool_id", values[i])
+			} else if value.Valid {
+				_m.QuotaPoolID = new(int64)
+				*_m.QuotaPoolID = value.Int64
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -440,6 +463,11 @@ func (_m *Account) QueryParent() *AccountQuery {
 // QueryChildren queries the "children" edge of the Account entity.
 func (_m *Account) QueryChildren() *AccountQuery {
 	return NewAccountClient(_m.config).QueryChildren(_m)
+}
+
+// QueryQuotaPool queries the "quota_pool" edge of the Account entity.
+func (_m *Account) QueryQuotaPool() *QuotaPoolQuery {
+	return NewAccountClient(_m.config).QueryQuotaPool(_m)
 }
 
 // QueryUsageLogs queries the "usage_logs" edge of the Account entity.
@@ -601,6 +629,11 @@ func (_m *Account) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("quota_dimension=")
 	builder.WriteString(fmt.Sprintf("%v", _m.QuotaDimension))
+	builder.WriteString(", ")
+	if v := _m.QuotaPoolID; v != nil {
+		builder.WriteString("quota_pool_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
 	builder.WriteByte(')')
 	return builder.String()
 }

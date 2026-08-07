@@ -462,6 +462,18 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/admin/quota-pools',
+    name: 'AdminQuotaPools',
+    component: () => import('@/views/admin/QuotaPoolsView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: true,
+      title: 'Shared Quota Pools',
+      titleKey: 'admin.quotaPools.title',
+      descriptionKey: 'admin.quotaPools.description'
+    }
+  },
+  {
     path: '/admin/channels',
     redirect: '/admin/channels/pricing'
   },
@@ -927,6 +939,7 @@ router.beforeEach(async (to, _from, next) => {
   if (authStore.isSimpleMode) {
     const restrictedPaths = [
       '/admin/groups',
+      '/admin/quota-pools',
       '/admin/subscriptions',
       '/admin/redeem',
       '/subscriptions',

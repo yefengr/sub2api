@@ -1776,6 +1776,34 @@
         </div>
       </div>
 
+      <!-- 共享额度池 -->
+      <div
+        v-if="account && (account.type === 'apikey' || account.type === 'bedrock')"
+        class="border-t border-gray-200 pt-4 dark:border-dark-600"
+        data-testid="quota-pool-section"
+      >
+        <label class="input-label">{{ t('admin.accounts.quotaPool.label') }}</label>
+        <select v-model="selectedQuotaPoolId" class="input" data-testid="quota-pool-select">
+          <option :value="null">{{ t('admin.accounts.quotaPool.unbound') }}</option>
+          <option v-for="pool in availableQuotaPools" :key="pool.id" :value="pool.id">
+            {{ pool.name }} ({{ t(`admin.quotaPools.quotaSources.${pool.quota_source}`) }})
+          </option>
+        </select>
+        <p v-if="quotaPoolsLoading" class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+          {{ t('admin.accounts.quotaPool.loading') }}
+        </p>
+        <p v-else class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+          {{ t('admin.accounts.quotaPool.hint') }}
+        </p>
+        <p
+          v-if="selectedQuotaPoolId != null"
+          class="mt-2 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-700 dark:bg-amber-900/20 dark:text-amber-300"
+          data-testid="quota-pool-local-limit-warning"
+        >
+          {{ t('admin.accounts.quotaPool.localLimitIgnored') }}
+        </p>
+      </div>
+
       <!-- 配额控制 (Anthropic apikey/bedrock: 配额限制 + 亲和) -->
       <div
         v-if="account?.platform === 'anthropic' && (account?.type === 'apikey' || account?.type === 'bedrock')"
@@ -2663,6 +2691,7 @@ import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 import { adminAPI } from '@/api/admin'
+import type { QuotaPool } from '@/api/admin'
 import { useQuotaNotifyState } from '@/composables/useQuotaNotifyState'
 import type {
   Account,
@@ -2858,6 +2887,28 @@ const autoPause7dThreshold = ref<number | null>(null)
 const autoPause5hDisabled = ref(false)
 const autoPause7dDisabled = ref(false)
 const upstreamBillingAutoProbeEnabled = ref(false)
+const quotaPools = ref<QuotaPool[]>([])
+const quotaPoolsLoading = ref(false)
+const selectedQuotaPoolId = ref<number | null>(null)
+const initialQuotaPoolId = ref<number | null>(null)
+const availableQuotaPools = computed(() => {
+  const currentID = selectedQuotaPoolId.value
+  return quotaPools.value.filter((pool) => pool.enabled || pool.id === currentID)
+})
+
+const loadQuotaPools = async (platform: string) => {
+  quotaPoolsLoading.value = true
+  try {
+    const response = await adminAPI.quotaPools.list(1, 200, { platform })
+    if (props.account?.platform === platform) {
+      quotaPools.value = response.items
+    }
+  } catch {
+    quotaPools.value = []
+  } finally {
+    quotaPoolsLoading.value = false
+  }
+}
 const upstreamBillingRateSyncEnabled = ref(false)
 const mixedScheduling = ref(false) // For antigravity accounts: enable mixed scheduling
 const allowOverages = ref(false) // For antigravity accounts: enable AI Credits overages
@@ -3331,6 +3382,8 @@ const syncFormFromAccount = (newAccount: Account | null) => {
     : 'active'
   form.group_ids = newAccount.group_ids || []
   form.expires_at = newAccount.expires_at ?? null
+  selectedQuotaPoolId.value = newAccount.quota_pool_id ?? null
+  initialQuotaPoolId.value = selectedQuotaPoolId.value
 
   // Load intercept warmup requests setting (applies to all account types)
   const credentials = newAccount.credentials as Record<string, unknown> | undefined
@@ -3663,6 +3716,11 @@ watch(
     if (!wasShow || newAccount !== previousAccount) {
       syncFormFromAccount(newAccount)
       loadTLSProfiles()
+      if (newAccount.type === 'apikey' || newAccount.type === 'bedrock') {
+        void loadQuotaPools(newAccount.platform)
+      } else {
+        quotaPools.value = []
+      }
     }
   },
   { immediate: true }
@@ -4095,8 +4153,16 @@ const submitUpdateAccount = async (accountID: number, updatePayload: Record<stri
   submitting.value = true
   try {
     const updatedAccount = await adminAPI.accounts.update(accountID, withAntigravityConfirmFlag(updatePayload))
+    if (selectedQuotaPoolId.value !== initialQuotaPoolId.value) {
+      await adminAPI.quotaPools.bindAccount(accountID, selectedQuotaPoolId.value)
+      initialQuotaPoolId.value = selectedQuotaPoolId.value
+    }
+    const accountWithQuotaPool = {
+      ...updatedAccount,
+      quota_pool_id: selectedQuotaPoolId.value
+    }
     appStore.showSuccess(t('admin.accounts.accountUpdated'))
-    emit('updated', updatedAccount)
+    emit('updated', accountWithQuotaPool)
     handleClose()
   } catch (error: any) {
     if (error.status === 409 && error.error === 'mixed_channel_warning' && needsMixedChannelCheck()) {

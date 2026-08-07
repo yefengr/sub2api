@@ -47,6 +47,25 @@ type upstreamUsageResponse struct {
 	Subscription json.RawMessage             `json:"subscription"`
 }
 
+type upstreamUsageProbeRequest struct {
+	transport            HTTPUpstream
+	probeURL             string
+	apiKey               string
+	proxyURL             string
+	accountID            int64
+	concurrency          int
+	profile              HTTPUpstreamProfile
+	tlsProfile           *tlsfingerprint.Profile
+	applyHeaderOverrides func(http.Header)
+}
+
+func resolveUpstreamBillingProbeProfile(platform string) HTTPUpstreamProfile {
+	if platform == PlatformOpenAI {
+		return HTTPUpstreamProfileOpenAI
+	}
+	return HTTPUpstreamProfileDefault
+}
+
 func (s *UpstreamBillingProbeService) probeUpstreamUsageAvailability(
 	ctx context.Context,
 	account *Account,
@@ -56,29 +75,52 @@ func (s *UpstreamBillingProbeService) probeUpstreamUsageAvailability(
 	profile HTTPUpstreamProfile,
 	tlsProfile *tlsfingerprint.Profile,
 ) (map[string]any, error) {
-	if s == nil || s.accountTestService == nil || s.accountTestService.httpUpstream == nil {
-		return nil, fmt.Errorf("usage transport is unavailable")
+	if s == nil || s.accountTestService == nil || account == nil {
+		return nil, fmt.Errorf("usage probe account is unavailable")
 	}
 	usageURL := buildOpenAIEndpointURL(normalizedBaseURL, upstreamBillingUsageEndpoint)
+	body, err := fetchUpstreamUsageProbeResponse(ctx, upstreamUsageProbeRequest{
+		transport:            s.accountTestService.httpUpstream,
+		probeURL:             usageURL,
+		apiKey:               apiKey,
+		proxyURL:             proxyURL,
+		accountID:            account.ID,
+		concurrency:          account.Concurrency,
+		profile:              profile,
+		tlsProfile:           tlsProfile,
+		applyHeaderOverrides: account.ApplyHeaderOverrides,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return parseUpstreamUsageAvailability(body), nil
+}
+
+func fetchUpstreamUsageProbeResponse(ctx context.Context, probe upstreamUsageProbeRequest) ([]byte, error) {
+	if probe.transport == nil {
+		return nil, fmt.Errorf("usage transport is unavailable")
+	}
 	usageCtx, cancel := context.WithTimeout(ctx, upstreamBillingUsageRequestTimeout)
 	defer cancel()
 
-	req, err := http.NewRequestWithContext(usageCtx, http.MethodGet, usageURL, nil)
+	req, err := http.NewRequestWithContext(usageCtx, http.MethodGet, probe.probeURL, nil)
 	if err != nil {
 		return nil, fmt.Errorf("build usage request: %w", err)
 	}
-	reqCtx := WithHTTPUpstreamProfile(req.Context(), profile)
+	reqCtx := WithHTTPUpstreamProfile(req.Context(), probe.profile)
 	req = req.WithContext(WithHTTPUpstreamRedirectsDisabled(reqCtx))
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("Authorization", "Bearer "+apiKey)
-	account.ApplyHeaderOverrides(req.Header)
+	req.Header.Set("Authorization", "Bearer "+probe.apiKey)
+	if probe.applyHeaderOverrides != nil {
+		probe.applyHeaderOverrides(req.Header)
+	}
 
-	resp, err := s.accountTestService.httpUpstream.DoWithTLS(
+	resp, err := probe.transport.DoWithTLS(
 		req,
-		proxyURL,
-		account.ID,
-		account.Concurrency,
-		tlsProfile,
+		probe.proxyURL,
+		probe.accountID,
+		probe.concurrency,
+		probe.tlsProfile,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("request usage: %w", err)
@@ -98,7 +140,7 @@ func (s *UpstreamBillingProbeService) probeUpstreamUsageAvailability(
 	if len(body) > upstreamBillingUsageMaxBodyBytes {
 		return nil, fmt.Errorf("usage response is too large")
 	}
-	return parseUpstreamUsageAvailability(body), nil
+	return body, nil
 }
 
 func parseUpstreamUsageAvailability(body []byte) map[string]any {

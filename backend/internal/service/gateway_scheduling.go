@@ -1453,6 +1453,18 @@ func (s *GatewayService) newSelectionResult(ctx context.Context, account *Accoun
 	if err != nil {
 		return nil, err
 	}
+	// 额度池会被多个账号共同消耗。快照候选选中后再读一次当前池状态，
+	// 避免池刚耗尽但调度快照尚未重建时继续把请求发送到上游。
+	if hydrated != nil && hydrated.QuotaPoolID != nil && s.accountRepo != nil {
+		latest, loadErr := s.accountRepo.GetByID(ctx, hydrated.ID)
+		if loadErr != nil || latest == nil || latest.IsQuotaExceeded() {
+			if release != nil {
+				release()
+			}
+			return nil, ErrNoAvailableAccounts
+		}
+		hydrated = latest
+	}
 	return attachSelectionProfitGate(ctx, &AccountSelectionResult{
 		Account:     hydrated,
 		Acquired:    acquired,

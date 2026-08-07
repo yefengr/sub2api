@@ -47,8 +47,9 @@ type OpsService struct {
 	settingRepo SettingRepository
 	cfg         *config.Config
 
-	accountRepo AccountRepository
-	userRepo    UserRepository
+	accountRepo   AccountRepository
+	quotaPoolRepo QuotaPoolRepository
+	userRepo      UserRepository
 
 	// getAccountAvailability is a unit-test hook for overriding account availability lookup.
 	getAccountAvailability func(ctx context.Context, platformFilter string, groupIDFilter *int64) (*OpsAccountAvailability, error)
@@ -108,6 +109,14 @@ func (s *OpsService) SetOpenAIQuotaAutoPauseSettingsSink(sink func(OpsOpenAIAcco
 		return
 	}
 	s.quotaAutoPauseSink = sink
+}
+
+// SetQuotaPoolRepository 注入共享额度池汇总仓储，供分组额度指标统一去重计算。
+func (s *OpsService) SetQuotaPoolRepository(repo QuotaPoolRepository) {
+	if s == nil {
+		return
+	}
+	s.quotaPoolRepo = repo
 }
 
 func NewOpsService(

@@ -127,6 +127,7 @@ var (
 		{Name: "quota_dimension", Type: field.TypeEnum, Enums: []string{"global", "spark"}, Default: "global"},
 		{Name: "proxy_id", Type: field.TypeInt64, Nullable: true},
 		{Name: "parent_account_id", Type: field.TypeInt64, Nullable: true},
+		{Name: "quota_pool_id", Type: field.TypeInt64, Nullable: true},
 	}
 	// AccountsTable holds the schema information for the "accounts" table.
 	AccountsTable = &schema.Table{
@@ -145,6 +146,12 @@ var (
 				Columns:    []*schema.Column{AccountsColumns[31]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.Restrict,
+			},
+			{
+				Symbol:     "accounts_upstream_quota_pools_quota_pool",
+				Columns:    []*schema.Column{AccountsColumns[32]},
+				RefColumns: []*schema.Column{UpstreamQuotaPoolsColumns[0]},
+				OnDelete:   schema.SetNull,
 			},
 		},
 		Indexes: []*schema.Index{
@@ -217,6 +224,11 @@ var (
 				Name:    "account_parent_account_id",
 				Unique:  false,
 				Columns: []*schema.Column{AccountsColumns[31]},
+			},
+			{
+				Name:    "account_quota_pool_id",
+				Unique:  false,
+				Columns: []*schema.Column{AccountsColumns[32]},
 			},
 		},
 	}
@@ -1432,6 +1444,51 @@ var (
 			},
 		},
 	}
+	// UpstreamQuotaPoolsColumns holds the columns for the "upstream_quota_pools" table.
+	UpstreamQuotaPoolsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "name", Type: field.TypeString, Size: 100},
+		{Name: "platform", Type: field.TypeString, Size: 50},
+		{Name: "credential_source", Type: field.TypeEnum, Enums: []string{"account", "standalone"}, Default: "account"},
+		{Name: "source_account_id", Type: field.TypeInt64, Nullable: true},
+		{Name: "probe_base_url", Type: field.TypeString, Nullable: true, Size: 500},
+		{Name: "probe_api_key_encrypted", Type: field.TypeString, Nullable: true, SchemaType: map[string]string{"postgres": "text"}},
+		{Name: "quota_source", Type: field.TypeEnum, Enums: []string{"manual", "auto"}, Default: "manual"},
+		{Name: "total_limit", Type: field.TypeFloat64, Default: 0, SchemaType: map[string]string{"postgres": "decimal(20,8)"}},
+		{Name: "total_used", Type: field.TypeFloat64, Default: 0, SchemaType: map[string]string{"postgres": "decimal(20,8)"}},
+		{Name: "remaining_quota", Type: field.TypeFloat64, Default: 0, SchemaType: map[string]string{"postgres": "decimal(20,8)"}},
+		{Name: "last_probe_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "fresh_until", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "probe_status", Type: field.TypeString, Size: 20, Default: "unknown"},
+		{Name: "last_error", Type: field.TypeString, Nullable: true, SchemaType: map[string]string{"postgres": "text"}},
+		{Name: "enabled", Type: field.TypeBool, Default: true},
+		{Name: "version", Type: field.TypeInt64, Default: 1},
+	}
+	// UpstreamQuotaPoolsTable holds the schema information for the "upstream_quota_pools" table.
+	UpstreamQuotaPoolsTable = &schema.Table{
+		Name:       "upstream_quota_pools",
+		Columns:    UpstreamQuotaPoolsColumns,
+		PrimaryKey: []*schema.Column{UpstreamQuotaPoolsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "quotapool_platform",
+				Unique:  false,
+				Columns: []*schema.Column{UpstreamQuotaPoolsColumns[4]},
+			},
+			{
+				Name:    "quotapool_enabled",
+				Unique:  false,
+				Columns: []*schema.Column{UpstreamQuotaPoolsColumns[17]},
+			},
+			{
+				Name:    "quotapool_probe_status",
+				Unique:  false,
+				Columns: []*schema.Column{UpstreamQuotaPoolsColumns[15]},
+			},
+		},
+	}
 	// RedeemCodesColumns holds the columns for the "redeem_codes" table.
 	RedeemCodesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
@@ -2092,6 +2149,7 @@ var (
 		PromoCodesTable,
 		PromoCodeUsagesTable,
 		ProxiesTable,
+		UpstreamQuotaPoolsTable,
 		RedeemCodesTable,
 		SecuritySecretsTable,
 		SettingsTable,
@@ -2116,6 +2174,7 @@ func init() {
 	}
 	AccountsTable.ForeignKeys[0].RefTable = ProxiesTable
 	AccountsTable.ForeignKeys[1].RefTable = AccountsTable
+	AccountsTable.ForeignKeys[2].RefTable = UpstreamQuotaPoolsTable
 	AccountsTable.Annotation = &entsql.Annotation{
 		Table: "accounts",
 	}
@@ -2207,6 +2266,9 @@ func init() {
 	ProxiesTable.ForeignKeys[0].RefTable = ProxiesTable
 	ProxiesTable.Annotation = &entsql.Annotation{
 		Table: "proxies",
+	}
+	UpstreamQuotaPoolsTable.Annotation = &entsql.Annotation{
+		Table: "upstream_quota_pools",
 	}
 	RedeemCodesTable.ForeignKeys[0].RefTable = GroupsTable
 	RedeemCodesTable.ForeignKeys[1].RefTable = UsersTable

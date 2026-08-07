@@ -18,6 +18,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/ent/group"
 	"github.com/Wei-Shaw/sub2api/ent/predicate"
 	"github.com/Wei-Shaw/sub2api/ent/proxy"
+	"github.com/Wei-Shaw/sub2api/ent/quotapool"
 	"github.com/Wei-Shaw/sub2api/ent/usagelog"
 )
 
@@ -32,6 +33,7 @@ type AccountQuery struct {
 	withProxy         *ProxyQuery
 	withParent        *AccountQuery
 	withChildren      *AccountQuery
+	withQuotaPool     *QuotaPoolQuery
 	withUsageLogs     *UsageLogQuery
 	withAccountGroups *AccountGroupQuery
 	modifiers         []func(*sql.Selector)
@@ -152,6 +154,28 @@ func (_q *AccountQuery) QueryChildren() *AccountQuery {
 			sqlgraph.From(account.Table, account.FieldID, selector),
 			sqlgraph.To(account.Table, account.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, account.ChildrenTable, account.ChildrenColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryQuotaPool chains the current query on the "quota_pool" edge.
+func (_q *AccountQuery) QueryQuotaPool() *QuotaPoolQuery {
+	query := (&QuotaPoolClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(account.Table, account.FieldID, selector),
+			sqlgraph.To(quotapool.Table, quotapool.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, account.QuotaPoolTable, account.QuotaPoolColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -399,6 +423,7 @@ func (_q *AccountQuery) Clone() *AccountQuery {
 		withProxy:         _q.withProxy.Clone(),
 		withParent:        _q.withParent.Clone(),
 		withChildren:      _q.withChildren.Clone(),
+		withQuotaPool:     _q.withQuotaPool.Clone(),
 		withUsageLogs:     _q.withUsageLogs.Clone(),
 		withAccountGroups: _q.withAccountGroups.Clone(),
 		// clone intermediate query.
@@ -448,6 +473,17 @@ func (_q *AccountQuery) WithChildren(opts ...func(*AccountQuery)) *AccountQuery 
 		opt(query)
 	}
 	_q.withChildren = query
+	return _q
+}
+
+// WithQuotaPool tells the query-builder to eager-load the nodes that are connected to
+// the "quota_pool" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *AccountQuery) WithQuotaPool(opts ...func(*QuotaPoolQuery)) *AccountQuery {
+	query := (&QuotaPoolClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withQuotaPool = query
 	return _q
 }
 
@@ -551,11 +587,12 @@ func (_q *AccountQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Acco
 	var (
 		nodes       = []*Account{}
 		_spec       = _q.querySpec()
-		loadedTypes = [6]bool{
+		loadedTypes = [7]bool{
 			_q.withGroups != nil,
 			_q.withProxy != nil,
 			_q.withParent != nil,
 			_q.withChildren != nil,
+			_q.withQuotaPool != nil,
 			_q.withUsageLogs != nil,
 			_q.withAccountGroups != nil,
 		}
@@ -604,6 +641,12 @@ func (_q *AccountQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Acco
 		if err := _q.loadChildren(ctx, query, nodes,
 			func(n *Account) { n.Edges.Children = []*Account{} },
 			func(n *Account, e *Account) { n.Edges.Children = append(n.Edges.Children, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withQuotaPool; query != nil {
+		if err := _q.loadQuotaPool(ctx, query, nodes, nil,
+			func(n *Account, e *QuotaPool) { n.Edges.QuotaPool = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -782,6 +825,38 @@ func (_q *AccountQuery) loadChildren(ctx context.Context, query *AccountQuery, n
 	}
 	return nil
 }
+func (_q *AccountQuery) loadQuotaPool(ctx context.Context, query *QuotaPoolQuery, nodes []*Account, init func(*Account), assign func(*Account, *QuotaPool)) error {
+	ids := make([]int64, 0, len(nodes))
+	nodeids := make(map[int64][]*Account)
+	for i := range nodes {
+		if nodes[i].QuotaPoolID == nil {
+			continue
+		}
+		fk := *nodes[i].QuotaPoolID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(quotapool.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "quota_pool_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
 func (_q *AccountQuery) loadUsageLogs(ctx context.Context, query *UsageLogQuery, nodes []*Account, init func(*Account), assign func(*Account, *UsageLog)) error {
 	fks := make([]driver.Value, 0, len(nodes))
 	nodeids := make(map[int64]*Account)
@@ -876,6 +951,9 @@ func (_q *AccountQuery) querySpec() *sqlgraph.QuerySpec {
 		}
 		if _q.withParent != nil {
 			_spec.Node.AddColumnOnce(account.FieldParentAccountID)
+		}
+		if _q.withQuotaPool != nil {
+			_spec.Node.AddColumnOnce(account.FieldQuotaPoolID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

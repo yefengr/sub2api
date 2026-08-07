@@ -31,6 +31,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/ent/promocode"
 	"github.com/Wei-Shaw/sub2api/ent/promocodeusage"
 	"github.com/Wei-Shaw/sub2api/ent/proxy"
+	"github.com/Wei-Shaw/sub2api/ent/quotapool"
 	"github.com/Wei-Shaw/sub2api/ent/redeemcode"
 	"github.com/Wei-Shaw/sub2api/ent/schema"
 	"github.com/Wei-Shaw/sub2api/ent/securitysecret"
@@ -1687,6 +1688,87 @@ func init() {
 	proxyDescExpiryWarnDays := proxyFields[10].Descriptor()
 	// proxy.DefaultExpiryWarnDays holds the default value on creation for the expiry_warn_days field.
 	proxy.DefaultExpiryWarnDays = proxyDescExpiryWarnDays.Default.(int)
+	quotapoolMixin := schema.QuotaPool{}.Mixin()
+	quotapoolMixinFields0 := quotapoolMixin[0].Fields()
+	_ = quotapoolMixinFields0
+	quotapoolFields := schema.QuotaPool{}.Fields()
+	_ = quotapoolFields
+	// quotapoolDescCreatedAt is the schema descriptor for created_at field.
+	quotapoolDescCreatedAt := quotapoolMixinFields0[0].Descriptor()
+	// quotapool.DefaultCreatedAt holds the default value on creation for the created_at field.
+	quotapool.DefaultCreatedAt = quotapoolDescCreatedAt.Default.(func() time.Time)
+	// quotapoolDescUpdatedAt is the schema descriptor for updated_at field.
+	quotapoolDescUpdatedAt := quotapoolMixinFields0[1].Descriptor()
+	// quotapool.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	quotapool.DefaultUpdatedAt = quotapoolDescUpdatedAt.Default.(func() time.Time)
+	// quotapool.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	quotapool.UpdateDefaultUpdatedAt = quotapoolDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// quotapoolDescName is the schema descriptor for name field.
+	quotapoolDescName := quotapoolFields[0].Descriptor()
+	// quotapool.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	quotapool.NameValidator = func() func(string) error {
+		validators := quotapoolDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// quotapoolDescPlatform is the schema descriptor for platform field.
+	quotapoolDescPlatform := quotapoolFields[1].Descriptor()
+	// quotapool.PlatformValidator is a validator for the "platform" field. It is called by the builders before save.
+	quotapool.PlatformValidator = func() func(string) error {
+		validators := quotapoolDescPlatform.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(platform string) error {
+			for _, fn := range fns {
+				if err := fn(platform); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// quotapoolDescProbeBaseURL is the schema descriptor for probe_base_url field.
+	quotapoolDescProbeBaseURL := quotapoolFields[4].Descriptor()
+	// quotapool.ProbeBaseURLValidator is a validator for the "probe_base_url" field. It is called by the builders before save.
+	quotapool.ProbeBaseURLValidator = quotapoolDescProbeBaseURL.Validators[0].(func(string) error)
+	// quotapoolDescTotalLimit is the schema descriptor for total_limit field.
+	quotapoolDescTotalLimit := quotapoolFields[7].Descriptor()
+	// quotapool.DefaultTotalLimit holds the default value on creation for the total_limit field.
+	quotapool.DefaultTotalLimit = quotapoolDescTotalLimit.Default.(float64)
+	// quotapoolDescTotalUsed is the schema descriptor for total_used field.
+	quotapoolDescTotalUsed := quotapoolFields[8].Descriptor()
+	// quotapool.DefaultTotalUsed holds the default value on creation for the total_used field.
+	quotapool.DefaultTotalUsed = quotapoolDescTotalUsed.Default.(float64)
+	// quotapoolDescRemainingQuota is the schema descriptor for remaining_quota field.
+	quotapoolDescRemainingQuota := quotapoolFields[9].Descriptor()
+	// quotapool.DefaultRemainingQuota holds the default value on creation for the remaining_quota field.
+	quotapool.DefaultRemainingQuota = quotapoolDescRemainingQuota.Default.(float64)
+	// quotapoolDescProbeStatus is the schema descriptor for probe_status field.
+	quotapoolDescProbeStatus := quotapoolFields[12].Descriptor()
+	// quotapool.DefaultProbeStatus holds the default value on creation for the probe_status field.
+	quotapool.DefaultProbeStatus = quotapoolDescProbeStatus.Default.(string)
+	// quotapool.ProbeStatusValidator is a validator for the "probe_status" field. It is called by the builders before save.
+	quotapool.ProbeStatusValidator = quotapoolDescProbeStatus.Validators[0].(func(string) error)
+	// quotapoolDescEnabled is the schema descriptor for enabled field.
+	quotapoolDescEnabled := quotapoolFields[14].Descriptor()
+	// quotapool.DefaultEnabled holds the default value on creation for the enabled field.
+	quotapool.DefaultEnabled = quotapoolDescEnabled.Default.(bool)
+	// quotapoolDescVersion is the schema descriptor for version field.
+	quotapoolDescVersion := quotapoolFields[15].Descriptor()
+	// quotapool.DefaultVersion holds the default value on creation for the version field.
+	quotapool.DefaultVersion = quotapoolDescVersion.Default.(int64)
 	redeemcodeFields := schema.RedeemCode{}.Fields()
 	_ = redeemcodeFields
 	// redeemcodeDescCode is the schema descriptor for code field.

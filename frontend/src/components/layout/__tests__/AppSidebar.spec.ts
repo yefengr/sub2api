@@ -17,6 +17,11 @@ describe('AppSidebar custom SVG styles', () => {
     expect(componentSource).not.toContain('stroke: currentColor;')
     expect(componentSource).not.toContain('fill: none;')
   })
+
+  it('includes the shared quota pool admin entry', () => {
+    expect(componentSource).toContain("'/admin/quota-pools'")
+    expect(componentSource).toContain("t('nav.quotaPools')")
+  })
 })
 
 describe('AppSidebar scroll position persistence', () => {

@@ -25,6 +25,7 @@ import (
 	dbgroup "github.com/Wei-Shaw/sub2api/ent/group"
 	dbpredicate "github.com/Wei-Shaw/sub2api/ent/predicate"
 	dbproxy "github.com/Wei-Shaw/sub2api/ent/proxy"
+	dbquotapool "github.com/Wei-Shaw/sub2api/ent/quotapool"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/logger"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/pagination"
 	"github.com/Wei-Shaw/sub2api/internal/service"
@@ -156,6 +157,9 @@ func createAccountRecord(ctx context.Context, client *dbent.Client, account *ser
 	builder.SetQuotaDimension(dbaccount.QuotaDimension(account.QuotaDimensionOrDefault()))
 	if account.ParentAccountID != nil {
 		builder.SetParentAccountID(*account.ParentAccountID)
+	}
+	if account.QuotaPoolID != nil {
+		builder.SetQuotaPoolID(*account.QuotaPoolID)
 	}
 
 	created, err := builder.Save(ctx)
@@ -567,6 +571,7 @@ func (r *accountRepository) updateLockedAccount(
 
 	builder.SetQuotaDimension(dbaccount.QuotaDimension(account.QuotaDimensionOrDefault()))
 	builder.SetNillableParentAccountID(account.ParentAccountID)
+	builder.SetNillableQuotaPoolID(account.QuotaPoolID)
 
 	return builder.Save(ctx)
 }
@@ -3100,6 +3105,23 @@ func (r *accountRepository) accountsToService(ctx context.Context, accounts []*d
 	if err != nil {
 		return nil, err
 	}
+	quotaPoolIDs := make([]int64, 0)
+	for _, acc := range accounts {
+		if acc.QuotaPoolID != nil {
+			quotaPoolIDs = append(quotaPoolIDs, *acc.QuotaPoolID)
+		}
+	}
+	quotaPools := make([]*dbent.QuotaPool, 0)
+	if quotaPoolIDs = uniquePositiveInt64s(quotaPoolIDs); len(quotaPoolIDs) > 0 {
+		quotaPools, err = r.client.QuotaPool.Query().Where(dbquotapool.IDIn(quotaPoolIDs...)).All(ctx)
+		if err != nil {
+			return nil, err
+		}
+	}
+	quotaPoolByID := make(map[int64]*dbent.QuotaPool, len(quotaPools))
+	for _, pool := range quotaPools {
+		quotaPoolByID[pool.ID] = pool
+	}
 
 	outAccounts := make([]service.Account, 0, len(accounts))
 	for _, acc := range accounts {
@@ -3127,6 +3149,10 @@ func (r *accountRepository) accountsToService(ctx context.Context, accounts []*d
 		}
 		if ags, ok := accountGroupsByAccount[acc.ID]; ok {
 			out.AccountGroups = ags
+		}
+		if acc.QuotaPoolID != nil {
+			pool, exists := quotaPoolByID[*acc.QuotaPoolID]
+			out.QuotaPoolExhausted = !exists || quotaPoolEntityToService(pool).IsExhausted(time.Now())
 		}
 		outAccounts = append(outAccounts, *out)
 	}
@@ -3359,6 +3385,7 @@ func accountEntityToService(m *dbent.Account) *service.Account {
 		SessionWindowStatus:     derefString(m.SessionWindowStatus),
 		ParentAccountID:         m.ParentAccountID,
 		QuotaDimension:          string(m.QuotaDimension),
+		QuotaPoolID:             m.QuotaPoolID,
 	}
 }
 

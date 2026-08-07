@@ -21,6 +21,7 @@ type UsageBillingCommand struct {
 
 	UserID              int64
 	AccountID           int64
+	AccountQuotaPoolID  *int64
 	SubscriptionID      *int64
 	AccountType         string
 	Model               string
@@ -56,10 +57,11 @@ func buildUsageBillingFingerprint(c *UsageBillingCommand) string {
 		return ""
 	}
 	raw := fmt.Sprintf(
-		"%d|%d|%d|%s|%s|%s|%s|%d|%d|%d|%d|%d|%d|%s|%d|%0.10f|%0.10f|%0.10f|%0.10f|%0.10f",
+		"%d|%d|%d|%d|%s|%s|%s|%s|%d|%d|%d|%d|%d|%d|%s|%d|%0.10f|%0.10f|%0.10f|%0.10f|%0.10f",
 		c.UserID,
 		c.AccountID,
 		c.APIKeyID,
+		valueOrZero(c.AccountQuotaPoolID),
 		strings.TrimSpace(c.AccountType),
 		strings.TrimSpace(c.Model),
 		strings.TrimSpace(c.ServiceTier),
@@ -114,9 +116,10 @@ type AccountQuotaState struct {
 type UsageBillingApplyResult struct {
 	Applied              bool
 	APIKeyQuotaExhausted bool
-	NewBalance           *float64           // post-deduction balance (nil = no balance deduction)
-	BalanceOverdrafted   bool               // true when the sufficient-balance guard missed and debt was still recorded
-	QuotaState           *AccountQuotaState // post-increment quota state (nil = no quota increment)
+	NewBalance           *float64             // post-deduction balance (nil = no balance deduction)
+	BalanceOverdrafted   bool                 // true when the sufficient-balance guard missed and debt was still recorded
+	QuotaState           *AccountQuotaState   // post-increment quota state (nil = no quota increment)
+	PoolQuotaState       *QuotaPoolUsageState // post-increment shared pool state (nil = no pool increment)
 }
 
 // BatchImageBalanceHoldCommand describes an idempotent balance hold operation.

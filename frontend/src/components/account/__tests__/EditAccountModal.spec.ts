@@ -1,10 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent } from 'vue'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 
-const { updateAccountMock, checkMixedChannelRiskMock, authIsSimpleMode } = vi.hoisted(() => ({
+const {
+  updateAccountMock,
+  checkMixedChannelRiskMock,
+  listQuotaPoolsMock,
+  bindQuotaPoolMock,
+  authIsSimpleMode
+} = vi.hoisted(() => ({
   updateAccountMock: vi.fn(),
   checkMixedChannelRiskMock: vi.fn(),
+  listQuotaPoolsMock: vi.fn(),
+  bindQuotaPoolMock: vi.fn(),
   authIsSimpleMode: { value: true }
 }))
 
@@ -29,6 +37,10 @@ vi.mock('@/api/admin', () => ({
     accounts: {
       update: updateAccountMock,
       checkMixedChannelRisk: checkMixedChannelRiskMock
+    },
+    quotaPools: {
+      list: listQuotaPoolsMock,
+      bindAccount: bindQuotaPoolMock
     },
     settings: {
       getWebSearchEmulationConfig: vi.fn().mockResolvedValue({ enabled: false, providers: [] }),
@@ -314,6 +326,45 @@ function mountModal(account = buildAccount()) {
 describe('EditAccountModal', () => {
   beforeEach(() => {
     authIsSimpleMode.value = true
+    listQuotaPoolsMock.mockReset()
+    listQuotaPoolsMock.mockResolvedValue({ items: [], total: 0, page: 1, page_size: 200, pages: 0 })
+    bindQuotaPoolMock.mockReset()
+    bindQuotaPoolMock.mockResolvedValue(undefined)
+  })
+
+  it('binds the selected shared quota pool after account update', async () => {
+    const account = { ...buildAccount(), quota_pool_id: null }
+    const pool = {
+      id: 9,
+      name: 'OpenAI shared',
+      platform: 'openai',
+      credential_source: 'account',
+      quota_source: 'manual',
+      enabled: true
+    }
+    listQuotaPoolsMock.mockResolvedValue({ items: [pool], total: 1, page: 1, page_size: 200, pages: 1 })
+    updateAccountMock.mockReset()
+    updateAccountMock.mockResolvedValue(account)
+
+    const wrapper = mountModal(account)
+    await flushPromises()
+    expect(wrapper.find('[data-testid="quota-pool-local-limit-warning"]').exists()).toBe(false)
+
+    await wrapper.get('[data-testid="quota-pool-select"]').setValue('9')
+    expect(wrapper.get('[data-testid="quota-pool-local-limit-warning"]').exists()).toBe(true)
+    await wrapper.get('form#edit-account-form').trigger('submit.prevent')
+    await flushPromises()
+
+    expect(updateAccountMock).toHaveBeenCalledTimes(1)
+    expect(bindQuotaPoolMock).toHaveBeenCalledWith(account.id, 9)
+  })
+
+  it('does not show shared quota pool binding for OAuth accounts', async () => {
+    const wrapper = mountModal({ ...buildAccount(), type: 'oauth' })
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="quota-pool-section"]').exists()).toBe(false)
+    expect(listQuotaPoolsMock).not.toHaveBeenCalled()
   })
 
   it('reopening the same account rehydrates the OpenAI whitelist from props', async () => {

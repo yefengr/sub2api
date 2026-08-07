@@ -316,6 +316,10 @@
               :sessions-max="capacityMap.get(row.id)!.sessionsMax"
               :rpm-used="capacityMap.get(row.id)!.rpmUsed"
               :rpm-max="capacityMap.get(row.id)!.rpmMax"
+              :quota-total-remaining="quotaMap.get(row.id)?.totalRemaining"
+              :quota-status="quotaMap.get(row.id)?.status"
+              :quota-pool-count="quotaMap.get(row.id)?.poolCount"
+              :unbound-account-count="quotaMap.get(row.id)?.unboundAccountCount"
             />
             <span v-else class="text-xs text-gray-400">—</span>
           </template>
@@ -4389,6 +4393,7 @@ const toggleColumn = (key: string) => {
   }
   if (wasHidden && key === "capacity") {
     loadCapacitySummary();
+    loadQuotaSummary();
   }
 };
 
@@ -4613,6 +4618,17 @@ const capacityMap = ref<
       sessionsMax: number;
       rpmUsed: number;
       rpmMax: number;
+    }
+  >
+>(new Map());
+const quotaMap = ref<
+  Map<
+    number,
+    {
+      totalRemaining: number;
+      status: string;
+      poolCount: number;
+      unboundAccountCount: number;
     }
   >
 >(new Map());
@@ -5309,9 +5325,12 @@ const deleteConfirmMessage = computed(() => {
 
 const loadLiveCapability = async () => {
   if (liveCapability.value) return liveCapability.value;
+  const getLiveCapability = (adminAPI.groups as typeof adminAPI.groups & {
+    getLiveCapability?: () => Promise<{ supported: boolean; reason?: string }>;
+  }).getLiveCapability;
+  if (!getLiveCapability) return { supported: false };
   if (!liveCapabilityRequest) {
-    liveCapabilityRequest = adminAPI.groups
-      .getLiveCapability()
+    liveCapabilityRequest = getLiveCapability()
       .catch(() => ({ supported: false }))
       .finally(() => {
         liveCapabilityRequest = null;
@@ -5380,6 +5399,7 @@ const loadGroups = async () => {
     }
     if (hasVisibleCapacityColumn.value) {
       loadCapacitySummary();
+      loadQuotaSummary();
     }
   } catch (error: any) {
     if (
@@ -5479,6 +5499,44 @@ const loadCapacitySummary = async () => {
   } catch (error) {
     console.error("Error loading group capacity summary:", error);
   }
+};
+
+const loadQuotaSummary = async () => {
+  if (groups.value.length === 0) {
+    quotaMap.value = new Map();
+    return;
+  }
+  const getQuotaSummary = (adminAPI.groups as typeof adminAPI.groups & {
+    getQuotaSummary?: (id: number) => Promise<{
+      group_id: number;
+      total_remaining: number;
+      quota_status: string;
+      pool_count: number;
+      unbound_account_count: number;
+    }>;
+  }).getQuotaSummary;
+  if (!getQuotaSummary) {
+    quotaMap.value = new Map();
+    return;
+  }
+  const results = await Promise.allSettled(groups.value.map((group) => getQuotaSummary(group.id)));
+  const map = new Map<number, {
+    totalRemaining: number;
+    status: string;
+    poolCount: number;
+    unboundAccountCount: number;
+  }>();
+  results.forEach((result) => {
+    if (result.status !== "fulfilled") return;
+    const item = result.value;
+    map.set(item.group_id, {
+      totalRemaining: item.total_remaining,
+      status: item.quota_status,
+      poolCount: item.pool_count,
+      unboundAccountCount: item.unbound_account_count,
+    });
+  });
+  quotaMap.value = map;
 };
 
 let searchTimeout: ReturnType<typeof setTimeout>;

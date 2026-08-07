@@ -78,6 +78,8 @@ const (
 	FieldParentAccountID = "parent_account_id"
 	// FieldQuotaDimension holds the string denoting the quota_dimension field in the database.
 	FieldQuotaDimension = "quota_dimension"
+	// FieldQuotaPoolID holds the string denoting the quota_pool_id field in the database.
+	FieldQuotaPoolID = "quota_pool_id"
 	// EdgeGroups holds the string denoting the groups edge name in mutations.
 	EdgeGroups = "groups"
 	// EdgeProxy holds the string denoting the proxy edge name in mutations.
@@ -86,6 +88,8 @@ const (
 	EdgeParent = "parent"
 	// EdgeChildren holds the string denoting the children edge name in mutations.
 	EdgeChildren = "children"
+	// EdgeQuotaPool holds the string denoting the quota_pool edge name in mutations.
+	EdgeQuotaPool = "quota_pool"
 	// EdgeUsageLogs holds the string denoting the usage_logs edge name in mutations.
 	EdgeUsageLogs = "usage_logs"
 	// EdgeAccountGroups holds the string denoting the account_groups edge name in mutations.
@@ -112,6 +116,13 @@ const (
 	ChildrenTable = "accounts"
 	// ChildrenColumn is the table column denoting the children relation/edge.
 	ChildrenColumn = "parent_account_id"
+	// QuotaPoolTable is the table that holds the quota_pool relation/edge.
+	QuotaPoolTable = "accounts"
+	// QuotaPoolInverseTable is the table name for the QuotaPool entity.
+	// It exists in this package in order to avoid circular dependency with the "quotapool" package.
+	QuotaPoolInverseTable = "upstream_quota_pools"
+	// QuotaPoolColumn is the table column denoting the quota_pool relation/edge.
+	QuotaPoolColumn = "quota_pool_id"
 	// UsageLogsTable is the table that holds the usage_logs relation/edge.
 	UsageLogsTable = "usage_logs"
 	// UsageLogsInverseTable is the table name for the UsageLog entity.
@@ -162,6 +173,7 @@ var Columns = []string{
 	FieldSessionWindowStatus,
 	FieldParentAccountID,
 	FieldQuotaDimension,
+	FieldQuotaPoolID,
 }
 
 var (
@@ -401,6 +413,11 @@ func ByQuotaDimension(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldQuotaDimension, opts...).ToFunc()
 }
 
+// ByQuotaPoolID orders the results by the quota_pool_id field.
+func ByQuotaPoolID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldQuotaPoolID, opts...).ToFunc()
+}
+
 // ByGroupsCount orders the results by groups count.
 func ByGroupsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -440,6 +457,13 @@ func ByChildrenCount(opts ...sql.OrderTermOption) OrderOption {
 func ByChildren(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
 		sqlgraph.OrderByNeighborTerms(s, newChildrenStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// ByQuotaPoolField orders the results by quota_pool field.
+func ByQuotaPoolField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newQuotaPoolStep(), sql.OrderByField(field, opts...))
 	}
 }
 
@@ -496,6 +520,13 @@ func newChildrenStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(Table, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, ChildrenTable, ChildrenColumn),
+	)
+}
+func newQuotaPoolStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(QuotaPoolInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, QuotaPoolTable, QuotaPoolColumn),
 	)
 }
 func newUsageLogsStep() *sqlgraph.Step {

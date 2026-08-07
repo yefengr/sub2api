@@ -50,10 +50,29 @@
         <span class="font-mono">{{ rpmMax }}</span>
       </span>
     </div>
+
+    <!-- 共享额度池余额，与容量指标保持在同一信息区域。 -->
+    <div v-if="quotaPoolCount > 0 || unboundAccountCount > 0" class="flex items-center gap-1">
+      <span
+        :class="[
+          'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium',
+          quotaClass
+        ]"
+        :title="quotaSummaryTitle"
+        data-testid="group-quota-summary"
+      >
+        <Icon name="dollar" size="xs" />
+        <span class="font-mono">{{ formatQuota(quotaTotalRemaining) }}</span>
+      </span>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Icon from '@/components/icons/Icon.vue'
+
 interface Props {
   concurrencyUsed: number
   concurrencyMax: number
@@ -61,16 +80,46 @@ interface Props {
   sessionsMax: number
   rpmUsed: number
   rpmMax: number
+  quotaTotalRemaining?: number
+  quotaStatus?: string
+  quotaPoolCount?: number
+  unboundAccountCount?: number
 }
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
   concurrencyUsed: 0,
   concurrencyMax: 0,
   sessionsUsed: 0,
   sessionsMax: 0,
   rpmUsed: 0,
-  rpmMax: 0
+  rpmMax: 0,
+  quotaTotalRemaining: 0,
+  quotaStatus: 'unknown',
+  quotaPoolCount: 0,
+  unboundAccountCount: 0
 })
+
+const { t } = useI18n()
+
+const quotaClass = computed(() => {
+  if (props.quotaStatus === 'exhausted' || (props.quotaPoolCount > 0 && props.quotaTotalRemaining <= 0)) {
+    return 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
+  }
+  if (props.quotaStatus === 'warning' || props.quotaStatus === 'stale' || props.quotaStatus === 'incomplete') {
+    return 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
+  }
+  return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
+})
+
+const quotaSummaryTitle = computed(() =>
+  t('admin.quotaPools.groupSummary.tooltip', {
+    total: formatQuota(props.quotaTotalRemaining)
+  })
+)
+
+function formatQuota(value: number): string {
+  return `$${Number(value || 0).toFixed(2)}`
+}
 
 function capacityClass(used: number, max: number): string {
   if (max > 0 && used >= max) {

@@ -202,14 +202,48 @@ func (r *usageBillingRepository) applyUsageBillingEffects(ctx context.Context, t
 	}
 
 	if cmd.AccountQuotaCost > 0 && (strings.EqualFold(cmd.AccountType, service.AccountTypeAPIKey) || strings.EqualFold(cmd.AccountType, service.AccountTypeBedrock)) {
-		quotaState, err := incrementUsageBillingAccountQuota(ctx, tx, cmd.AccountID, cmd.AccountQuotaCost)
-		if err != nil {
-			return err
+		if cmd.AccountQuotaPoolID != nil {
+			poolState, err := incrementUsageBillingQuotaPool(ctx, tx, *cmd.AccountQuotaPoolID, cmd.AccountQuotaCost)
+			if err != nil {
+				return err
+			}
+			result.PoolQuotaState = poolState
+		} else {
+			quotaState, err := incrementUsageBillingAccountQuota(ctx, tx, cmd.AccountID, cmd.AccountQuotaCost)
+			if err != nil {
+				return err
+			}
+			result.QuotaState = quotaState
 		}
-		result.QuotaState = quotaState
 	}
 
 	return nil
+}
+
+func incrementUsageBillingQuotaPool(ctx context.Context, tx *sql.Tx, poolID int64, amount float64) (*service.QuotaPoolUsageState, error) {
+	row := tx.QueryRowContext(ctx, `
+		UPDATE upstream_quota_pools
+		SET total_used = total_used + $1,
+			remaining_quota = CASE
+				WHEN quota_source = 'auto' AND probe_status = 'ok' AND fresh_until > NOW() THEN GREATEST(remaining_quota - $1, 0)
+				WHEN quota_source = 'manual' AND total_limit > 0 THEN GREATEST(total_limit - (total_used + $1), 0)
+				ELSE remaining_quota
+			END,
+			version = version + 1,
+			updated_at = NOW()
+		WHERE id = $2 AND enabled = TRUE
+			AND (quota_source <> 'manual' OR total_limit = 0 OR total_used + $1 <= total_limit)
+			AND (quota_source = 'manual' OR probe_status <> 'ok' OR fresh_until IS NULL OR fresh_until <= NOW() OR remaining_quota >= $1)
+		RETURNING total_used, total_limit, remaining_quota
+	`, amount, poolID)
+	state := &service.QuotaPoolUsageState{}
+	if err := row.Scan(&state.TotalUsed, &state.TotalLimit, &state.RemainingQuota); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, service.ErrQuotaPoolExceeded
+		}
+		return nil, err
+	}
+	return state, nil
 }
 
 func incrementUsageBillingSubscription(ctx context.Context, tx *sql.Tx, subscriptionID int64, costUSD float64) error {

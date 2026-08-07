@@ -17,6 +17,7 @@ This directory contains files for deploying Sub2API on Linux servers and Apple-s
 | `docker-compose.yml` | Docker Compose configuration (named volumes) |
 | `docker-compose.local.yml` | Docker Compose configuration (local directories, easy migration) |
 | `docker-deploy.sh` | **One-click Docker deployment script (recommended)** |
+| `local-docker-deploy.sh` | Build the current workspace and deploy it to the local Docker rehearsal stack |
 | `apple-container.sh` | Native Apple `container` lifecycle script |
 | `APPLE_CONTAINER.md` | Apple `container` deployment and operations guide |
 | `.env.example` | Container environment variables template |
@@ -117,6 +118,22 @@ docker compose -f docker-compose.local.yml logs -f sub2api
 
 # Access Web UI
 # http://localhost:8080
+```
+
+### Local Source Production Rehearsal
+
+Use the checked-out workspace to replace the application image in an existing local Docker deployment while preserving its PostgreSQL, Redis, `.env`, and data directories:
+
+```bash
+./deploy/local-docker-deploy.sh
+```
+
+The default target is `~/Docker/Sub2API`. The script starts the existing dependencies, creates a PostgreSQL logical backup under `backups/local-deploy/`, preserves the previous `sub2api:local` image with a timestamped tag, builds the current source, recreates only the application container, and verifies both container health and the published `/health` endpoint.
+
+Use another deployment directory or image tag when needed:
+
+```bash
+./deploy/local-docker-deploy.sh --target-dir /path/to/Sub2API --image sub2api:local
 ```
 
 ### Deployment Version Comparison

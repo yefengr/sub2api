@@ -195,6 +195,11 @@ func ParentAccountID(v int64) predicate.Account {
 	return predicate.Account(sql.FieldEQ(FieldParentAccountID, v))
 }
 
+// QuotaPoolID applies equality check predicate on the "quota_pool_id" field. It's identical to QuotaPoolIDEQ.
+func QuotaPoolID(v int64) predicate.Account {
+	return predicate.Account(sql.FieldEQ(FieldQuotaPoolID, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.Account {
 	return predicate.Account(sql.FieldEQ(FieldCreatedAt, v))
@@ -1605,6 +1610,36 @@ func QuotaDimensionNotIn(vs ...QuotaDimension) predicate.Account {
 	return predicate.Account(sql.FieldNotIn(FieldQuotaDimension, vs...))
 }
 
+// QuotaPoolIDEQ applies the EQ predicate on the "quota_pool_id" field.
+func QuotaPoolIDEQ(v int64) predicate.Account {
+	return predicate.Account(sql.FieldEQ(FieldQuotaPoolID, v))
+}
+
+// QuotaPoolIDNEQ applies the NEQ predicate on the "quota_pool_id" field.
+func QuotaPoolIDNEQ(v int64) predicate.Account {
+	return predicate.Account(sql.FieldNEQ(FieldQuotaPoolID, v))
+}
+
+// QuotaPoolIDIn applies the In predicate on the "quota_pool_id" field.
+func QuotaPoolIDIn(vs ...int64) predicate.Account {
+	return predicate.Account(sql.FieldIn(FieldQuotaPoolID, vs...))
+}
+
+// QuotaPoolIDNotIn applies the NotIn predicate on the "quota_pool_id" field.
+func QuotaPoolIDNotIn(vs ...int64) predicate.Account {
+	return predicate.Account(sql.FieldNotIn(FieldQuotaPoolID, vs...))
+}
+
+// QuotaPoolIDIsNil applies the IsNil predicate on the "quota_pool_id" field.
+func QuotaPoolIDIsNil() predicate.Account {
+	return predicate.Account(sql.FieldIsNull(FieldQuotaPoolID))
+}
+
+// QuotaPoolIDNotNil applies the NotNil predicate on the "quota_pool_id" field.
+func QuotaPoolIDNotNil() predicate.Account {
+	return predicate.Account(sql.FieldNotNull(FieldQuotaPoolID))
+}
+
 // HasGroups applies the HasEdge predicate on the "groups" edge.
 func HasGroups() predicate.Account {
 	return predicate.Account(func(s *sql.Selector) {
@@ -1689,6 +1724,29 @@ func HasChildren() predicate.Account {
 func HasChildrenWith(preds ...predicate.Account) predicate.Account {
 	return predicate.Account(func(s *sql.Selector) {
 		step := newChildrenStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasQuotaPool applies the HasEdge predicate on the "quota_pool" edge.
+func HasQuotaPool() predicate.Account {
+	return predicate.Account(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, QuotaPoolTable, QuotaPoolColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasQuotaPoolWith applies the HasEdge predicate on the "quota_pool" edge with a given conditions (other predicates).
+func HasQuotaPoolWith(preds ...predicate.QuotaPool) predicate.Account {
+	return predicate.Account(func(s *sql.Selector) {
+		step := newQuotaPoolStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

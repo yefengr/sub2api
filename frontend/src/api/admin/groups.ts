@@ -21,6 +21,17 @@ export interface LiveCapability {
   reason?: string
 }
 
+export interface GroupQuotaSummary {
+  group_id: number
+  account_count?: number
+  covered_account_count?: number
+  total_remaining: number
+  quota_status: string
+  pool_count: number
+  unbound_account_count: number
+  updated_at: string
+}
+
 /**
  * List all groups with pagination
  * @param page - Page number (default: 1)
@@ -473,6 +484,14 @@ export async function getCapacitySummary(): Promise<
   return data
 }
 
+/**
+ * Get the shared quota pool summary for one group.
+ */
+export async function getQuotaSummary(id: number): Promise<GroupQuotaSummary> {
+  const { data } = await apiClient.get<GroupQuotaSummary>(`/admin/groups/${id}/quota-summary`)
+  return data
+}
+
 export const groupsAPI = {
   list,
   getAll,
@@ -501,7 +520,8 @@ export const groupsAPI = {
   batchSetGroupRPMOverrides,
   updateSortOrder,
   getUsageSummary,
-  getCapacitySummary
+  getCapacitySummary,
+  getQuotaSummary
 }
 
 export default groupsAPI
